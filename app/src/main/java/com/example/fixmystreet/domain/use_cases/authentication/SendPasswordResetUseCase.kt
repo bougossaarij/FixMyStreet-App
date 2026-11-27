@@ -1,0 +1,20 @@
+package com.example.fixmystreet.domain.use_cases.authentication
+
+import com.example.fixmystreet.common.Resource
+import com.example.fixmystreet.common.utils.InputValidator
+import com.example.fixmystreet.data.repositories.models.AuthException
+import com.example.fixmystreet.data.repositories.AuthRepository
+import javax.inject.Inject
+
+class SendPasswordResetUseCase @Inject constructor(
+    private val authRepository: AuthRepository
+) {
+    suspend operator fun invoke(email: String): Resource<Unit> {
+        val cleanEmail = email.trim()
+
+        if (!InputValidator.isValidEmail(cleanEmail)) {
+            return Resource.Error(throwable = AuthException.InvalidEmail)
+        }
+        return authRepository.sendPasswordReset(cleanEmail)
+    }
+}

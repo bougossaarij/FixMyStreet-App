@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "666898308409",
+    "project_id": "fixmystreet-fdd1d",
+    "storage_bucket": "fixmystreet-fdd1d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:666898308409:android:e5ce3561cfe82702141ce8",
+        "android_client_info": {
+          "package_name": "com.example.fixmystreet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTJ4TtvAi1CGw6O7zPn7TVUMHPD_1MXFg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
