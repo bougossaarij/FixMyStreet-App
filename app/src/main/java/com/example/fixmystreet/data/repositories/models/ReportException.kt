@@ -1,0 +1,17 @@
+package com.example.fixmystreet.data.repositories.models
+
+sealed class ReportException : Exception() {
+    data object MissingPhoto : ReportException()
+    data object EmptyTitle : ReportException()
+    data object MissingCategory : ReportException()
+    data object EmptyDescription : ReportException()
+    data object DescriptionTooLong : ReportException()
+    data object MissingLocation : ReportException()
+    data object NotAuthenticated : ReportException()
+    data object NotFound : ReportException()
+    data object ImageProcessingFailed : ReportException()
+    data object PermissionDenied : ReportException()
+    data object NetworkError : ReportException()
+    data object Unknown : ReportException()
+    data object TitleTooLong : ReportException()
+}

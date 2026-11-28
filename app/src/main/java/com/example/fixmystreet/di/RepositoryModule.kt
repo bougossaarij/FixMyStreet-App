@@ -2,6 +2,10 @@ package com.example.fixmystreet.di
 
 import com.example.fixmystreet.data.repositories.AuthRepositoryImpl
 import com.example.fixmystreet.data.repositories.AuthRepository
+import com.example.fixmystreet.data.repositories.LocationRepository
+import com.example.fixmystreet.data.repositories.LocationRepositoryImpl
+import com.example.fixmystreet.data.repositories.ReportRepository
+import com.example.fixmystreet.data.repositories.ReportRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -17,4 +21,16 @@ abstract class RepositoryModule {
     abstract fun bindAuthRepository(
         authRepositoryImpl: AuthRepositoryImpl
     ): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReportRepository(
+        reportRepositoryImpl: ReportRepositoryImpl
+    ): ReportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLocationRepository(
+        locationRepositoryImpl: LocationRepositoryImpl
+    ): LocationRepository
 }

@@ -1,10 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ========================================== -->
+    <!-- Application & Navigation Générale -->
+    <!-- ========================================== -->
     <string name="app_name">FixMyStreet</string>
+    <string name="brand_prefix">FixMy</string>
+    <string name="brand_suffix">Street</string>
+    <string name="common_menu">Menu</string>
+    <string name="common_back">Retour</string>
+    <string name="splash_loading">Chargement…</string>
+
     <string name="nav_home">Accueil</string>
     <string name="nav_map">Carte</string>
     <string name="nav_notifications">Notifications</string>
     <string name="nav_profile">Profil</string>
     <string name="nav_create_report">Signaler un problème</string>
+    <string name="nav_my_reports">Mes signalements</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="nav_about">À propos</string>
+    <string name="nav_logout">Déconnexion</string>
+
+
+    <!-- ========================================== -->
+    <!-- Authentification (Connexion & Inscription) -->
+    <!-- ========================================== -->
     <string name="auth_tagline">Ensemble pour une ville plus propre et plus sûre</string>
     <string name="auth_login_title">Connexion</string>
     <string name="auth_login_subtitle">Accédez à votre compte</string>
@@ -17,35 +36,44 @@
     <string name="auth_no_account">Pas encore de compte ?</string>
     <string name="auth_register_link">S\'inscrire</string>
     <string name="auth_reset_email_sent">Si un compte existe avec cette adresse, un e-mail de réinitialisation vient d\'être envoyé.</string>
-
-    <string name="error_empty_name">Veuillez saisir votre nom complet.</string>
-    <string name="error_invalid_email">Adresse e-mail invalide.</string>
-    <string name="error_empty_password">Veuillez saisir votre mot de passe.</string>
-    <string name="error_weak_password">Le mot de passe doit contenir au moins 6 caractères.</string>
-    <string name="error_invalid_credentials">E-mail ou mot de passe incorrect.</string>
-    <string name="error_email_in_use">Un compte existe déjà avec cette adresse e-mail.</string>
-    <string name="error_network">Pas de connexion Internet. Vérifiez votre réseau.</string>
-    <string name="error_unknown">Une erreur est survenue. Veuillez réessayer.</string>
     <string name="auth_confirm_password_label">Confirmer le mot de passe</string>
-    <string name="error_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="auth_or">ou</string>
     <string name="auth_google_button">Continuer avec Google</string>
     <string name="auth_google_soon">Connexion avec Google bientôt disponible.</string>
+
     <string name="auth_register_title">Inscription</string>
     <string name="auth_register_subtitle">Rejoignez FixMyStreet et contribuez à une ville plus propre !</string>
     <string name="auth_name_label">Nom complet</string>
     <string name="auth_register_button">S\'inscrire</string>
     <string name="auth_have_account">Déjà un compte ?</string>
     <string name="auth_login_link">Se connecter</string>
-    <string name="splash_loading">Chargement…</string>
+
+
+    <!-- ========================================== -->
+    <!-- Erreurs d'Authentification -->
+    <!-- ========================================== -->
+    <string name="error_empty_name">Veuillez saisir votre nom complet.</string>
+    <string name="error_invalid_email">Adresse e-mail invalide.</string>
+    <string name="error_empty_password">Veuillez saisir votre mot de passe.</string>
+    <string name="error_weak_password">Le mot de passe doit contenir au moins 6 caractères.</string>
+    <string name="error_password_mismatch">Les mots de passe ne correspondent pas.</string>
+    <string name="error_invalid_credentials">E-mail ou mot de passe incorrect.</string>
+    <string name="error_email_in_use">Un compte existe déjà avec cette adresse e-mail.</string>
+    <string name="error_network">Pas de connexion Internet. Vérifiez votre réseau.</string>
+    <string name="error_unknown">Une erreur est survenue. Veuillez réessayer.</string>
+
+
+    <!-- ========================================== -->
+    <!-- Profil & Menu Latéral (Drawer) -->
+    <!-- ========================================== -->
     <string name="profile_logout">Se déconnecter</string>
+    <string name="drawer_version">Version %1$s</string>
+    <string name="drawer_edit_profile">Modifier le profil</string>
 
-    <!--- Acceuil -->
-    <string name="brand_prefix">FixMy</string>
-    <string name="brand_suffix">Street</string>
-    <string name="common_menu">Menu</string>
-    <string name="nav_my_reports">Mes signalements</string>
 
+    <!-- ========================================== -->
+    <!-- Écran d'Accueil (Home) & Statistiques -->
+    <!-- ========================================== -->
     <string name="home_greeting">Bonjour, %1$s 👋</string>
     <string name="home_greeting_anonymous">Bonjour 👋</string>
     <string name="home_greeting_subtitle">Ensemble pour une ville meilleure</string>
@@ -60,20 +88,67 @@
     <string name="home_estimate_label">(estimation)</string>
     <string name="home_estimate_days">%1$d-%2$d jours</string>
 
+
+    <!-- ========================================== -->
+    <!-- Statuts des Signalements -->
+    <!-- ========================================== -->
     <string name="status_reported">Signalé</string>
     <string name="status_received">Reçu</string>
     <string name="status_confirmed">Confirmé</string>
     <string name="status_scheduled">Planifié</string>
     <string name="status_in_progress">En cours</string>
     <string name="status_resolved">Résolu</string>
-    <string name="drawer_version">Version %1$s</string>
-    <string name="drawer_edit_profile">Modifier le profil</string>
-    <string name="nav_settings">Paramètres</string>
-    <string name="nav_about">À propos</string>
-    <string name="nav_logout">Déconnexion</string>
+
     <plurals name="days_count">
         <item quantity="one">%d jour</item>
         <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
+
+
+    <!-- ========================================== -->
+    <!-- Catégories de Signalements -->
+    <!-- ========================================== -->
+    <string name="category_roads">Routes</string>
+    <string name="category_lighting">Éclairage</string>
+    <string name="category_waste">Déchets</string>
+    <string name="category_water">Eau</string>
+    <string name="category_sidewalks">Trottoirs</string>
+    <string name="category_other">Autres</string>
+
+
+    <!-- ========================================== -->
+    <!-- Création de Signalement & Erreurs -->
+    <!-- ========================================== -->
+    <string name="create_report_title">Nouveau signalement</string>
+    <string name="create_report_photo_empty">Ajoutez une photo du problème</string>
+    <string name="create_report_take_photo">Prendre une photo</string>
+    <string name="create_report_gallery">Galerie</string>
+    <string name="create_report_label_title">Titre</string>
+    <string name="create_report_title_hint">Ex. Nid-de-poule dangereux</string>
+    <string name="create_report_label_category">Catégorie</string>
+    <string name="create_report_category_placeholder">Choisir une catégorie</string>
+    <string name="create_report_label_description">Description</string>
+    <string name="create_report_description_hint">Décrivez le problème…</string>
+    <string name="create_report_counter">%1$d/%2$d</string>
+    <string name="create_report_label_location">Localisation</string>
+    <string name="create_report_location_undefined">Position non définie</string>
+    <string name="create_report_location_coordinates">%1$.5f, %2$.5f</string>
+    <string name="create_report_locate">Utiliser ma position actuelle</string>
+    <string name="create_report_submit">Envoyer le signalement</string>
+
+    <string name="error_report_missing_photo">Ajoutez une photo du problème.</string>
+    <string name="error_report_empty_title">Veuillez saisir un titre.</string>
+    <string name="error_report_missing_category">Choisissez une catégorie.</string>
+    <string name="error_report_empty_description">Veuillez décrire le problème.</string>
+    <string name="error_report_description_too_long">La description est trop longue.</string>
+    <string name="error_report_missing_location">Ajoutez votre position.</string>
+    <string name="error_report_not_authenticated">Vous devez être connecté pour signaler un problème.</string>
+    <string name="error_report_permission_denied">Vous n\'avez pas l\'autorisation d\'effectuer cette action.</string>
+    <string name="error_report_not_found">Ce signalement est introuvable.</string>
+    <string name="error_report_image">Impossible de lire cette photo. Essayez-en une autre.</string>
+
+    <string name="create_report_location_searching">Recherche de la position…</string>
+    <string name="error_location_permission">La localisation est nécessaire pour signaler un problème. Autorisez-la puis réessayez.</string>
+    <string name="error_location_unavailable">Impossible d\'obtenir votre position. Activez la localisation de l\'appareil puis réessayez.</string>
 </resources>

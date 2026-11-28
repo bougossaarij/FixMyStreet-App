@@ -1,5 +1,5 @@
 package com.example.fixmystreet.ui.navigation
-
+import com.example.fixmystreet.ui.create_report.ui_elements.CreateReportScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
@@ -26,6 +26,8 @@ import com.example.fixmystreet.ui.navigation.state_holder.DrawerViewModel
 import com.example.fixmystreet.ui.profile.ui_elements.ProfileScreen
 import com.example.fixmystreet.ui.splash.ui_elements.SplashScreen
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.ScaffoldDefaults
 
 // Écrans sur lesquels la barre du bas est visible (et le menu latéral utilisable)
 private val bottomBarRoutes = setOf(
@@ -78,6 +80,11 @@ fun FixMyStreetApp(
         }
     ) {
         Scaffold(
+            contentWindowInsets = if (currentRoute == Screen.Splash.route || currentRoute == null) {
+                WindowInsets(0, 0, 0, 0)
+            } else {
+                ScaffoldDefaults.contentWindowInsets
+            },
             bottomBar = {
                 if (currentRoute in bottomBarRoutes) {
                     FixMyStreetBottomBar(
@@ -138,7 +145,10 @@ fun FixMyStreetApp(
                     PlaceholderScreen(title = stringResource(R.string.nav_map))
                 }
                 composable(Screen.CreateReport.route) {
-                    PlaceholderScreen(title = stringResource(R.string.nav_create_report))
+                    CreateReportScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onReportCreated = { navController.popBackStack() }
+                    )
                 }
                 composable(Screen.Notifications.route) {
                     PlaceholderScreen(title = stringResource(R.string.nav_notifications))
