@@ -19,11 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,18 +39,24 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fixmystreet.R
 import com.example.fixmystreet.common.extensions.overlapTop
+import com.example.fixmystreet.domain.models.NearbyReport
+import com.example.fixmystreet.domain.models.Report
+import com.example.fixmystreet.domain.models.ReportCategory
+import com.example.fixmystreet.domain.models.ReportLocation
+import com.example.fixmystreet.domain.models.ReportStats
 import com.example.fixmystreet.domain.models.ReportStatus
 import com.example.fixmystreet.domain.models.ResolutionEstimate
-import com.example.fixmystreet.ui.home.state_holder.HomeStats
+import com.example.fixmystreet.ui.components.ErrorState
+import com.example.fixmystreet.ui.components.ReportCard
 import com.example.fixmystreet.ui.home.state_holder.HomeUiState
 import com.example.fixmystreet.ui.home.state_holder.HomeViewModel
-import com.example.fixmystreet.ui.home.state_holder.NearbyReportItem
 import com.example.fixmystreet.ui.theme.BackgroundOffWhite
 import com.example.fixmystreet.ui.theme.FixMyStreetTheme
 import com.example.fixmystreet.ui.theme.LavenderPale
@@ -64,6 +71,7 @@ fun HomeScreen(
     onNotificationsClick: () -> Unit,
     onCreateReportClick: () -> Unit,
     onSeeAllClick: () -> Unit,
+    onReportClick: (String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,7 +81,9 @@ fun HomeScreen(
         onMenuClick = onMenuClick,
         onNotificationsClick = onNotificationsClick,
         onCreateReportClick = onCreateReportClick,
-        onSeeAllClick = onSeeAllClick
+        onSeeAllClick = onSeeAllClick,
+        onReportClick = onReportClick,
+        onRetryClick = viewModel::onRetryClick
     )
 }
 
@@ -83,7 +93,9 @@ private fun HomeContent(
     onMenuClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onCreateReportClick: () -> Unit,
-    onSeeAllClick: () -> Unit
+    onSeeAllClick: () -> Unit,
+    onReportClick: (String) -> Unit,
+    onRetryClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -113,8 +125,10 @@ private fun HomeContent(
             ReportProblemButton(onClick = onCreateReportClick)
 
             NearbySection(
-                reports = uiState.nearbyReports,
-                onSeeAllClick = onSeeAllClick
+                uiState = uiState,
+                onSeeAllClick = onSeeAllClick,
+                onReportClick = onReportClick,
+                onRetryClick = onRetryClick
             )
         }
     }
@@ -153,7 +167,7 @@ private fun GreetingHeader(firstName: String) {
 }
 
 @Composable
-private fun StatsRow(stats: HomeStats, modifier: Modifier = Modifier) {
+private fun StatsRow(stats: ReportStats, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -214,8 +228,10 @@ private fun ReportProblemButton(onClick: () -> Unit) {
 
 @Composable
 private fun NearbySection(
-    reports: List<NearbyReportItem>,
-    onSeeAllClick: () -> Unit
+    uiState: HomeUiState,
+    onSeeAllClick: () -> Unit,
+    onReportClick: (String) -> Unit,
+    onRetryClick: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -241,8 +257,36 @@ private fun NearbySection(
             }
         }
 
-        reports.forEach { report ->
-            NearbyReportCard(item = report)
+        when {
+            uiState.isLoading -> Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+
+            uiState.errorMessageRes != null -> ErrorState(
+                messageRes = uiState.errorMessageRes,
+                onRetryClick = onRetryClick,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            uiState.nearbyReports.isEmpty() -> Text(
+                text = stringResource(R.string.home_no_reports),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            else -> uiState.nearbyReports.forEach { nearby ->
+                ReportCard(
+                    report = nearby.report,
+                    onClick = { onReportClick(nearby.report.id) },
+                    distanceMeters = nearby.distanceMeters,
+                    showCategoryRow = false
+                )
+            }
         }
     }
 }
@@ -254,26 +298,34 @@ private fun HomeContentPreview() {
         HomeContent(
             uiState = HomeUiState(
                 firstName = "Ahmed",
-                stats = HomeStats(total = 12, resolved = 8, inProgress = 4),
+                stats = ReportStats(total = 12, resolved = 8, inProgress = 4),
                 nearbyReports = listOf(
-                    NearbyReportItem(
-                        id = "preview-1",
-                        title = "Nid-de-poule dangereux",
-                        placeName = "Centre-ville",
-                        distanceMeters = 250,
-                        status = ReportStatus.REPORTED,
-                        ageInDays = 10,
-                        supportersCount = 27,
-                        estimatedResolution = ResolutionEstimate(minDays = 3, maxDays = 5),
-                        photoUrl = null
+                    NearbyReport(
+                        report = Report(
+                            id = "preview-1",
+                            authorId = "user-1",
+                            title = "Nid-de-poule dangereux",
+                            description = "Nid-de-poule dangereux à proximité du carrefour.",
+                            category = ReportCategory.ROADS,
+                            status = ReportStatus.REPORTED,
+                            location = ReportLocation(36.8419, 10.1658, "Centre-ville"),
+                            photoBase64 = "",
+                            createdAt = System.currentTimeMillis() - 10 * 86_400_000L,
+                            supportersCount = 27,
+                            estimatedResolution = ResolutionEstimate(minDays = 3, maxDays = 5)
+                        ),
+                        distanceMeters = 250
                     )
                 ),
+                isLoading = false,
                 unreadNotificationsCount = 2
             ),
             onMenuClick = {},
             onNotificationsClick = {},
             onCreateReportClick = {},
-            onSeeAllClick = {}
+            onSeeAllClick = {},
+            onReportClick = {},
+            onRetryClick = {}
         )
     }
 }

@@ -1,6 +1,5 @@
-package com.example.fixmystreet.ui.home.ui_elements
+package com.example.fixmystreet.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,43 +26,42 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.fixmystreet.R
-import com.example.fixmystreet.ui.components.badgeColor
-import com.example.fixmystreet.ui.components.labelRes
-import com.example.fixmystreet.ui.home.state_holder.NearbyReportItem
+import com.example.fixmystreet.common.extensions.ageInDays
+import com.example.fixmystreet.common.extensions.toDisplayDate
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.fixmystreet.domain.models.Report
 import com.example.fixmystreet.ui.theme.LavenderPale
 import com.example.fixmystreet.ui.theme.StatusReported
 import com.example.fixmystreet.ui.theme.VioletPrimary
 
 @Composable
-fun NearbyReportCard(
-    item: NearbyReportItem,
-    modifier: Modifier = Modifier
+fun ReportCard(
+    report: Report,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    distanceMeters: Int? = null,
+    showCategoryRow: Boolean = true
 ) {
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Box {
-            // Photo d'exemple. Les vraies photos (item.photoUrl) seront chargées avec
-            // Coil quand on ajoutera les signalements réels.
-            Image(
-                painter = painterResource(R.drawable.sample_pothole),
-                contentDescription = null,
+            ReportPhoto(
+                photoBase64 = report.photoBase64,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp),
-                contentScale = ContentScale.Crop
+                    .height(130.dp)
             )
             StatusAgeBadge(
-                item = item,
+                report = report,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(10.dp)
@@ -74,53 +72,33 @@ fun NearbyReportCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.LocationOn,
-                    contentDescription = null,
-                    tint = VioletPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = stringResource(
-                        R.string.home_place_distance,
-                        item.placeName,
-                        item.distanceMeters
-                    ),
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            Text(text = report.title, style = MaterialTheme.typography.titleLarge)
+            if (showCategoryRow) {
+                CategoryAndDateRow(report = report)
             }
-
-            InfoRow(item = item)
+            LocationRow(report = report, distanceMeters = distanceMeters)
+            InfoRow(report = report)
         }
     }
 }
 
 @Composable
-private fun StatusAgeBadge(item: NearbyReportItem, modifier: Modifier = Modifier) {
+fun StatusAgeBadge(report: Report, modifier: Modifier = Modifier) {
     val resources = LocalContext.current.resources
-    val statusLabel = stringResource(item.status.labelRes())
-    val ageLabel = resources.getQuantityString(
-        R.plurals.days_count,
-        item.ageInDays,
-        item.ageInDays
-    )
+    val days = report.createdAt.ageInDays()
+    val ageLabel = if (days == 0) {
+        stringResource(R.string.report_age_today)
+    } else {
+        resources.getQuantityString(R.plurals.days_count, days, days)
+    }
 
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = item.status.badgeColor()
+        color = report.status.badgeColor()
     ) {
         Text(
-            text = "$statusLabel • $ageLabel",
+            text = "${stringResource(report.status.labelRes())} • $ageLabel",
             style = MaterialTheme.typography.labelLarge,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -129,7 +107,77 @@ private fun StatusAgeBadge(item: NearbyReportItem, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun InfoRow(item: NearbyReportItem) {
+private fun CategoryAndDateRow(report: Report) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = report.category.icon(),
+                contentDescription = null,
+                tint = VioletPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = stringResource(report.category.labelRes()),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Text(
+            text = report.createdAt.toDisplayDate(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun LocationRow(report: Report, distanceMeters: Int?) {
+    val place = report.location.address ?: stringResource(
+        R.string.create_report_location_coordinates,
+        report.location.latitude,
+        report.location.longitude
+    )
+    val label = if (distanceMeters != null) {
+        "$place • ${formatDistance(distanceMeters)}"
+    } else {
+        place
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.LocationOn,
+            contentDescription = null,
+            tint = VioletPrimary,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun formatDistance(meters: Int): String =
+    if (meters < 1000) {
+        stringResource(R.string.report_distance_m, meters)
+    } else {
+        stringResource(R.string.report_distance_km, meters / 1000.0)
+    }
+
+@Composable
+private fun InfoRow(report: Report) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = LavenderPale
@@ -143,15 +191,13 @@ private fun InfoRow(item: NearbyReportItem) {
         ) {
             InfoItem(
                 icon = Icons.Filled.Groups,
-                iconTint = VioletPrimary,
-                value = item.supportersCount.toString(),
+                value = report.supportersCount.toString(),
                 label = stringResource(R.string.home_citizens_label)
             )
 
-            item.estimatedResolution?.let { estimate ->
+            report.estimatedResolution?.let { estimate ->
                 InfoItem(
                     icon = Icons.Filled.Schedule,
-                    iconTint = VioletPrimary,
                     value = stringResource(
                         R.string.home_estimate_days,
                         estimate.minDays,
@@ -172,7 +218,7 @@ private fun InfoRow(item: NearbyReportItem) {
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = item.supportersCount.toString(),
+                    text = report.supportersCount.toString(),
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -181,12 +227,7 @@ private fun InfoRow(item: NearbyReportItem) {
 }
 
 @Composable
-private fun InfoItem(
-    icon: ImageVector,
-    iconTint: Color,
-    value: String,
-    label: String
-) {
+private fun InfoItem(icon: ImageVector, value: String, label: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -194,7 +235,7 @@ private fun InfoItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = iconTint,
+            tint = VioletPrimary,
             modifier = Modifier.size(22.dp)
         )
         Column {

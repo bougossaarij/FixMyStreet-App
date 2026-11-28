@@ -151,4 +151,31 @@
     <string name="create_report_location_searching">Recherche de la position…</string>
     <string name="error_location_permission">La localisation est nécessaire pour signaler un problème. Autorisez-la puis réessayez.</string>
     <string name="error_location_unavailable">Impossible d\'obtenir votre position. Activez la localisation de l\'appareil puis réessayez.</string>
+
+    <string name="report_list_title">Mes Signalements</string>
+    <string name="report_list_search_hint">Rechercher un signalement</string>
+    <string name="report_list_clear_search">Effacer la recherche</string>
+    <string name="report_filter_all">Tous</string>
+    <string name="report_filter_all_statuses">Tous les statuts</string>
+    <string name="report_list_empty">Aucun signalement trouvé.</string>
+    <string name="report_list_retry">Réessayer</string>
+    <string name="report_age_today">aujourd\'hui</string>
+
+    <string name="details_description_label">Description</string>
+    <string name="details_shared_by_many">Le problème est partagé par plusieurs citoyens.</string>
+    <string name="details_estimate_title">Durée estimée d\'intervention</string>
+    <string name="details_estimate_range">%1$d à %2$d jours</string>
+    <string name="details_estimate_disclaimer">Estimation non garantie : cette durée peut varier selon les conditions d\'intervention.</string>
+    <string name="details_estimate_none">Aucune estimation n\'a encore été communiquée par les services municipaux.</string>
+    <string name="details_status_tracking">Suivi du statut</string>
+
+    <plurals name="details_citizens_reported">
+        <item quantity="one">%d citoyen a signalé ce problème</item>
+        <item quantity="many">%d citoyens ont signalé le même problème</item>
+        <item quantity="other">%d citoyens ont signalé le même problème</item>
+    </plurals>
+
+    <string name="home_no_reports">Aucun signalement ouvert pour le moment.</string>
+    <string name="report_distance_m">%1$d m</string>
+    <string name="report_distance_km">%1$.1f km</string>
 </resources>

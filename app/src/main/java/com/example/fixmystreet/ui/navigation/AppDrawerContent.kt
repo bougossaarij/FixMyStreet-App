@@ -63,8 +63,7 @@ private data class DrawerItem(
 private val drawerItems = listOf(
     DrawerItem(Screen.Home, R.string.nav_home, Icons.Filled.Home),
     DrawerItem(Screen.ReportMap, R.string.nav_map, Icons.Filled.Map),
-    DrawerItem(Screen.ReportList, R.string.nav_my_reports, Icons.AutoMirrored.Filled.ListAlt),
-    DrawerItem(Screen.Notifications, R.string.nav_notifications, Icons.Filled.Notifications),
+    DrawerItem(Screen.MyReports, R.string.nav_my_reports, Icons.AutoMirrored.Filled.ListAlt),    DrawerItem(Screen.Notifications, R.string.nav_notifications, Icons.Filled.Notifications),
     DrawerItem(Screen.Profile, R.string.nav_profile, Icons.Filled.Person),
     DrawerItem(Screen.Settings, R.string.nav_settings, Icons.Filled.Settings),
     DrawerItem(Screen.About, R.string.nav_about, Icons.Filled.Info)

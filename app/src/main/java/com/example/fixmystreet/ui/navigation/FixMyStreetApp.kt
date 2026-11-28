@@ -28,6 +28,10 @@ import com.example.fixmystreet.ui.splash.ui_elements.SplashScreen
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.fixmystreet.ui.report_list.ui_elements.ReportListScreen
+import com.example.fixmystreet.ui.report_details.ui_elements.ReportDetailsScreen
 
 // Écrans sur lesquels la barre du bas est visible (et le menu latéral utilisable)
 private val bottomBarRoutes = setOf(
@@ -135,11 +139,35 @@ fun FixMyStreetApp(
                         onCreateReportClick = {
                             navController.navigate(Screen.CreateReport.route)
                         },
-                        onSeeAllClick = { navController.navigate(Screen.ReportList.route) }
+                        onSeeAllClick = { navController.navigate(Screen.ReportList.route) },
+                        onReportClick = { reportId ->
+                            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+                        }
                     )
                 }
                 composable(Screen.ReportList.route) {
-                    PlaceholderScreen(title = stringResource(R.string.nav_my_reports))
+                    ReportListScreen(
+                        onlyMine = false,
+                        onBackClick = { navController.popBackStack() },
+                        onReportClick = { reportId ->
+                            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+                        }
+                    )
+                }
+                composable(Screen.MyReports.route) {
+                    ReportListScreen(
+                        onlyMine = true,
+                        onBackClick = { navController.popBackStack() },
+                        onReportClick = { reportId ->
+                            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+                        }
+                    )
+                }
+                composable(
+                    route = Screen.ReportDetails.route,
+                    arguments = listOf(navArgument(REPORT_ID_ARG) { type = NavType.StringType })
+                ) {
+                    ReportDetailsScreen(onBackClick = { navController.popBackStack() })
                 }
                 composable(Screen.ReportMap.route) {
                     PlaceholderScreen(title = stringResource(R.string.nav_map))
