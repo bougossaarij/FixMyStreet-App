@@ -5,9 +5,11 @@ import com.example.fixmystreet.data.data_sources.local.ImageCompressor
 import com.example.fixmystreet.data.data_sources.remote.dto.ReportDto
 import com.example.fixmystreet.data.data_sources.remote.dto.toDomain
 import com.example.fixmystreet.data.data_sources.remote.reports.ReportRemoteDataSource
+import com.example.fixmystreet.data.data_sources.remote.reports.SupportOutcome
 import com.example.fixmystreet.data.repositories.models.ReportException
 import com.example.fixmystreet.domain.models.NewReport
 import com.example.fixmystreet.domain.models.Report
+import com.example.fixmystreet.domain.models.ReportCategory
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.io.IOException
 import javax.inject.Inject
@@ -55,7 +57,43 @@ class ReportRepositoryImpl @Inject constructor(
             }
             .onStart { emit(Resource.Loading) }
             .catch { error -> emit(Resource.Error(throwable = error.toReportException())) }
+    override suspend fun supportReport(reportId: String, userId: String): Resource<Unit> =
+        try {
+            when (remoteDataSource.supportReport(reportId, userId)) {
+                SupportOutcome.SUPPORTED -> Resource.Success(Unit)
+                SupportOutcome.ALREADY_SUPPORTED ->
+                    Resource.Error(throwable = ReportException.AlreadySupported)
+                SupportOutcome.REPORT_NOT_FOUND ->
+                    Resource.Error(throwable = ReportException.NotFound)
+            }
+        } catch (e: TimeoutCancellationException) {
+            Resource.Error(throwable = ReportException.NetworkError)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Resource.Error(throwable = e.toReportException())
+        }
 
+    override fun observeHasSupported(reportId: String, userId: String): Flow<Boolean> =
+        remoteDataSource.observeHasSupported(reportId, userId)
+            .catch { emit(false) }
+    override suspend fun findReportsInLatitudeBand(
+        category: ReportCategory,
+        minLatitude: Double,
+        maxLatitude: Double
+    ): Resource<List<Report>> =
+        try {
+            val reports = remoteDataSource
+                .findReportsInLatitudeBand(category.name, minLatitude, maxLatitude)
+                .map { it.toDomain() }
+            Resource.Success(reports)
+        } catch (e: TimeoutCancellationException) {
+            Resource.Error(throwable = ReportException.NetworkError)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Resource.Error(throwable = e.toReportException())
+        }
     private fun Throwable.toReportException(): ReportException = when (this) {
         is ReportException -> this
         is FirebaseFirestoreException -> when (code) {

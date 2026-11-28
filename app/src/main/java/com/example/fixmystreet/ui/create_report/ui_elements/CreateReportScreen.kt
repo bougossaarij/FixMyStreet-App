@@ -67,6 +67,7 @@ import com.example.fixmystreet.ui.theme.FixMyStreetTheme
 fun CreateReportScreen(
     onBackClick: () -> Unit,
     onReportCreated: () -> Unit,
+    onSimilarReportClick: (String) -> Unit,
     viewModel: CreateReportViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,7 +89,7 @@ fun CreateReportScreen(
             if (uri != null) {
                 // On traite la photo même si la permission est refusée.
                 // L'extraction GPS pourra simplement échouer.
-                viewModel.onGalleryPhotoSelected(uri)
+                viewModel.onPhotoSelected(uri)
             }
 
             pendingGalleryUri = null
@@ -133,7 +134,7 @@ fun CreateReportScreen(
             when (source) {
 
                 ReportPhotoSource.CAMERA -> {
-                    viewModel.onPhotoSelected(uri, source)
+                    viewModel.onPhotoSelected(uri)
                     requestLocation()
                 }
 
@@ -145,7 +146,7 @@ fun CreateReportScreen(
                             Manifest.permission.ACCESS_MEDIA_LOCATION
                         )
                     } else {
-                        viewModel.onGalleryPhotoSelected(uri)
+                        viewModel.onPhotoSelected(uri)
                         pendingGalleryUri = null
                     }
                 }
@@ -156,6 +157,7 @@ fun CreateReportScreen(
         onCategorySelected = viewModel::onCategorySelected,
         onDescriptionChange = viewModel::onDescriptionChange,
         onLocateClick = requestLocation,
+        onSimilarReportClick = onSimilarReportClick,
         onSubmitClick = viewModel::onSubmitClick
     )
 }
@@ -174,6 +176,7 @@ private fun CreateReportContent(
     onCategorySelected: (ReportCategory) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onLocateClick: () -> Unit,
+    onSimilarReportClick: (String) -> Unit,
     onSubmitClick: () -> Unit
 ) {
     Column(
@@ -247,6 +250,12 @@ private fun CreateReportContent(
             isLocating = uiState.isLocating,
             onLocateClick = onLocateClick
         )
+        if (uiState.similarReports.isNotEmpty()) {
+            SimilarReportsSection(
+                reports = uiState.similarReports,
+                onReportClick = onSimilarReportClick
+            )
+        }
 
         uiState.errorMessageRes?.let { messageRes ->
             Text(
@@ -348,6 +357,7 @@ private fun CreateReportContentPreview() {
                 onCategorySelected = {},
                 onDescriptionChange = {},
                 onLocateClick = {},
+                onSimilarReportClick = {},
                 onSubmitClick = {}
             )
         }

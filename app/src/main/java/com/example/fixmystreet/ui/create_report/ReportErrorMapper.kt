@@ -19,6 +19,8 @@ fun Throwable?.toReportMessageRes(): Int = when (this) {
     ReportException.NotFound -> R.string.error_report_not_found
     ReportException.ImageProcessingFailed -> R.string.error_report_image
     ReportException.NetworkError -> R.string.error_network
+    ReportException.AlreadySupported -> R.string.error_report_already_supported
+    ReportException.CannotSupportOwnReport -> R.string.error_report_own
     else -> R.string.error_unknown
 }
 @StringRes

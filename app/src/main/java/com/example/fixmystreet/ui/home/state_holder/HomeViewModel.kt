@@ -86,7 +86,7 @@ class HomeViewModel @Inject constructor(
                 firstName = firstName,
                 isLoading = false,
                 stats = getUserReportStats(reportsResource.data, user?.id),
-                nearbyReports = getNearbyReports(reportsResource.data, location)
+                nearbyReports = getNearbyReports(reportsResource.data, location, userId = user?.id, limit = 3)
             )
         }
     }

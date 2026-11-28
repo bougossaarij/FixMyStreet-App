@@ -9,6 +9,8 @@ sealed class ReportException : Exception() {
     data object MissingLocation : ReportException()
     data object NotAuthenticated : ReportException()
     data object NotFound : ReportException()
+    data object AlreadySupported : ReportException()
+    data object CannotSupportOwnReport : ReportException()
     data object ImageProcessingFailed : ReportException()
     data object PermissionDenied : ReportException()
     data object NetworkError : ReportException()

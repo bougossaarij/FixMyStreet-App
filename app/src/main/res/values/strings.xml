@@ -178,4 +178,19 @@
     <string name="home_no_reports">Aucun signalement ouvert pour le moment.</string>
     <string name="report_distance_m">%1$d m</string>
     <string name="report_distance_km">%1$.1f km</string>
+
+    <string name="details_support_button">Soutenir ce signalement</string>
+    <string name="details_supported">Vous soutenez ce signalement</string>
+    <string name="details_own_report">Vous avez créé ce signalement.</string>
+    <string name="error_report_already_supported">Vous soutenez déjà ce signalement.</string>
+    <string name="error_report_own">Vous ne pouvez pas soutenir votre propre signalement.</string>
+
+    <string name="similar_title">Des signalements similaires existent près de vous</string>
+    <string name="similar_hint">Soutenez-en un au lieu d\'en créer un nouveau, ou continuez si c\'est un autre problème.</string>
+
+    <plurals name="similar_citizens">
+        <item quantity="one">%d citoyen</item>
+        <item quantity="many">%d citoyens</item>
+        <item quantity="other">%d citoyens</item>
+    </plurals>
 </resources>

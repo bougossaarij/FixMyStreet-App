@@ -175,7 +175,10 @@ fun FixMyStreetApp(
                 composable(Screen.CreateReport.route) {
                     CreateReportScreen(
                         onBackClick = { navController.popBackStack() },
-                        onReportCreated = { navController.popBackStack() }
+                        onReportCreated = { navController.popBackStack() },
+                        onSimilarReportClick = { reportId ->
+                            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+                        }
                     )
                 }
                 composable(Screen.Notifications.route) {

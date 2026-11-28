@@ -17,9 +17,12 @@ class GetNearbyReportsUseCase @Inject constructor() {
     operator fun invoke(
         reports: List<Report>,
         userLocation: ReportLocation?,
-        limit: Int = DEFAULT_LIMIT
+        userId: String? = null,
+        limit: Int = Int.MAX_VALUE
     ): List<NearbyReport> {
-        val openReports = reports.filter { report -> report.status != ReportStatus.RESOLVED }
+        val openReports = reports.filter { report ->
+            report.status != ReportStatus.RESOLVED && (userId == null || report.authorId != userId)
+        }
 
         if (userLocation == null) {
             return openReports

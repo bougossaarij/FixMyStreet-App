@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fixmystreet.R
+import com.example.fixmystreet.domain.models.NearbyReport
 import com.example.fixmystreet.domain.models.Report
 import com.example.fixmystreet.domain.models.ReportCategory
 import com.example.fixmystreet.domain.models.ReportLocation
@@ -124,10 +125,11 @@ private fun ReportListContent(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(items = uiState.reports, key = { report -> report.id }) { report ->
+                    items(items = uiState.reports, key = { nearby -> nearby.report.id }) { nearby ->
                         ReportCard(
-                            report = report,
-                            onClick = { onReportClick(report.id) }
+                            report = nearby.report,
+                            distanceMeters = nearby.distanceMeters,
+                            onClick = { onReportClick(nearby.report.id) }
                         )
                     }
                 }
@@ -152,7 +154,7 @@ private fun ReportListTopBar(onlyMine: Boolean, onBackClick: () -> Unit) {
         }
         Text(
             text = stringResource(
-                if (onlyMine) R.string.nav_my_reports else R.string.report_list_title
+                if (onlyMine) R.string.nav_my_reports else R.string.home_nearby_title
             ),
             style = MaterialTheme.typography.titleLarge
         )
@@ -196,18 +198,21 @@ private fun ReportListContentPreview() {
                 uiState = ReportListUiState(
                     isLoading = false,
                     reports = listOf(
-                        Report(
-                            id = "preview-1",
-                            authorId = "user-1",
-                            title = "Nid-de-poule dangereux",
-                            description = "Nid-de-poule dangereux à proximité du carrefour.",
-                            category = ReportCategory.ROADS,
-                            status = ReportStatus.REPORTED,
-                            location = ReportLocation(36.8419, 10.1658, "Centre-ville, Tunis"),
-                            photoBase64 = "",
-                            createdAt = System.currentTimeMillis() - 10 * 86_400_000L,
-                            supportersCount = 27,
-                            estimatedResolution = ResolutionEstimate(minDays = 3, maxDays = 5)
+                        NearbyReport(
+                            report = Report(
+                                id = "preview-1",
+                                authorId = "user-1",
+                                title = "Nid-de-poule dangereux",
+                                description = "Nid-de-poule dangereux à proximité du carrefour.",
+                                category = ReportCategory.ROADS,
+                                status = ReportStatus.REPORTED,
+                                location = ReportLocation(36.8419, 10.1658, "Centre-ville, Tunis"),
+                                photoBase64 = "",
+                                createdAt = System.currentTimeMillis() - 10 * 86_400_000L,
+                                supportersCount = 27,
+                                estimatedResolution = ResolutionEstimate(minDays = 3, maxDays = 5)
+                            ),
+                            distanceMeters = 250
                         )
                     )
                 ),

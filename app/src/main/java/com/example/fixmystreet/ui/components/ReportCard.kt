@@ -169,7 +169,7 @@ private fun LocationRow(report: Report, distanceMeters: Int?) {
 }
 
 @Composable
-private fun formatDistance(meters: Int): String =
+fun formatDistance(meters: Int): String =
     if (meters < 1000) {
         stringResource(R.string.report_distance_m, meters)
     } else {

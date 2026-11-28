@@ -4,7 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fixmystreet.common.Resource
+import com.example.fixmystreet.domain.models.Report
+import com.example.fixmystreet.domain.models.User
+import com.example.fixmystreet.domain.use_cases.authentication.ObserveCurrentUserUseCase
+import com.example.fixmystreet.domain.use_cases.reports.ObserveHasSupportedUseCase
 import com.example.fixmystreet.domain.use_cases.reports.ObserveReportUseCase
+import com.example.fixmystreet.domain.use_cases.reports.SupportReportUseCase
 import com.example.fixmystreet.ui.create_report.toReportMessageRes
 import com.example.fixmystreet.ui.navigation.REPORT_ID_ARG
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,43 +18,81 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ReportDetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val observeReport: ObserveReportUseCase
+    private val observeReport: ObserveReportUseCase,
+    observeCurrentUser: ObserveCurrentUserUseCase,
+    observeHasSupported: ObserveHasSupportedUseCase,
+    private val supportReport: SupportReportUseCase
 ) : ViewModel() {
 
     private val reportId: String = savedStateHandle.get<String>(REPORT_ID_ARG).orEmpty()
     private val retryCount = MutableStateFlow(0)
+    private val supportAction = MutableStateFlow(SupportAction())
 
-    val uiState: StateFlow<ReportDetailsUiState> = retryCount
-        .flatMapLatest { observeReport(reportId) }
-        .map { resource ->
-            when (resource) {
-                Resource.Loading -> ReportDetailsUiState(isLoading = true)
-                is Resource.Error -> ReportDetailsUiState(
-                    isLoading = false,
-                    errorMessageRes = resource.throwable.toReportMessageRes()
-                )
-                is Resource.Success -> ReportDetailsUiState(
-                    isLoading = false,
-                    report = resource.data
-                )
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = ReportDetailsUiState()
-        )
+    val uiState: StateFlow<ReportDetailsUiState> = combine(
+        retryCount.flatMapLatest { observeReport(reportId) },
+        observeCurrentUser(),
+        observeHasSupported(reportId),
+        supportAction
+    ) { resource, user, hasSupported, action ->
+        buildState(resource, user, hasSupported, action)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = ReportDetailsUiState()
+    )
 
     fun onRetryClick() {
         retryCount.update { it + 1 }
     }
+
+    fun onSupportClick() {
+        val report = uiState.value.report ?: return
+        if (supportAction.value.isSupporting) return
+
+        viewModelScope.launch {
+            supportAction.value = SupportAction(isSupporting = true)
+            val result = supportReport(report)
+            supportAction.value = if (result is Resource.Error) {
+                SupportAction(errorMessageRes = result.throwable.toReportMessageRes())
+            } else {
+                SupportAction()
+            }
+        }
+    }
+
+    private fun buildState(
+        resource: Resource<Report>,
+        user: User?,
+        hasSupported: Boolean,
+        action: SupportAction
+    ): ReportDetailsUiState = when (resource) {
+        Resource.Loading -> ReportDetailsUiState(isLoading = true)
+        is Resource.Error -> ReportDetailsUiState(
+            isLoading = false,
+            errorMessageRes = resource.throwable.toReportMessageRes()
+        )
+        is Resource.Success -> ReportDetailsUiState(
+            isLoading = false,
+            report = resource.data,
+            isOwnReport = user != null && resource.data.authorId == user.id,
+            hasSupported = hasSupported,
+            isSupporting = action.isSupporting,
+            supportErrorRes = action.errorMessageRes
+        )
+    }
+
+    private data class SupportAction(
+        val isSupporting: Boolean = false,
+        val errorMessageRes: Int? = null
+    )
 }

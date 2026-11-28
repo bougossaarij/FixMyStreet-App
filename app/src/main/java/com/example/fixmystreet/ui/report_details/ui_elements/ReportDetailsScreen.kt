@@ -59,6 +59,11 @@ import com.example.fixmystreet.ui.theme.FixMyStreetTheme
 import com.example.fixmystreet.ui.theme.LavenderPale
 import com.example.fixmystreet.ui.theme.StatusResolved
 import com.example.fixmystreet.ui.theme.VioletPrimary
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material3.Button
+import androidx.compose.ui.text.style.TextAlign
+import com.example.fixmystreet.ui.theme.StatusReported
 
 @Composable
 fun ReportDetailsScreen(
@@ -70,7 +75,8 @@ fun ReportDetailsScreen(
     ReportDetailsContent(
         uiState = uiState,
         onBackClick = onBackClick,
-        onRetryClick = viewModel::onRetryClick
+        onRetryClick = viewModel::onRetryClick,
+        onSupportClick = viewModel::onSupportClick
     )
 }
 
@@ -78,13 +84,18 @@ fun ReportDetailsScreen(
 private fun ReportDetailsContent(
     uiState: ReportDetailsUiState,
     onBackClick: () -> Unit,
-    onRetryClick: () -> Unit
+    onRetryClick: () -> Unit,
+    onSupportClick: () -> Unit
 ) {
     val report = uiState.report
 
     Box(modifier = Modifier.fillMaxSize()) {
         when {
-            report != null -> ReportDetailsBody(report = report)
+            report != null -> ReportDetailsBody(
+                report = report,
+                uiState = uiState,
+                onSupportClick = onSupportClick
+            )
             uiState.errorMessageRes != null -> ErrorState(
                 messageRes = uiState.errorMessageRes,
                 onRetryClick = onRetryClick,
@@ -121,7 +132,11 @@ private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ReportDetailsBody(report: Report) {
+private fun ReportDetailsBody(
+    report: Report,
+    uiState: ReportDetailsUiState,
+    onSupportClick: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -150,10 +165,103 @@ private fun ReportDetailsBody(report: Report) {
             PlaceAndCategory(report = report)
             DescriptionSection(description = report.description)
             CitizensSection(supportersCount = report.supportersCount)
+            SupportSection(
+                uiState = uiState,
+                supportersCount = report.supportersCount,
+                onSupportClick = onSupportClick
+            )
             EstimateSection(estimate = report.estimatedResolution)
             StatusTrackingSection(report = report)
         }
     }
+}
+
+@Composable
+private fun SupportSection(
+    uiState: ReportDetailsUiState,
+    supportersCount: Int,
+    onSupportClick: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            uiState.isOwnReport -> Text(
+                text = stringResource(R.string.details_own_report),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            uiState.hasSupported -> Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = StatusResolved.copy(alpha = 0.12f).compositeOver(Color.White)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = StatusResolved
+                    )
+                    Spacer12()
+                    Text(
+                        text = stringResource(R.string.details_supported),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = StatusResolved
+                    )
+                }
+            }
+
+            else -> Button(
+                onClick = onSupportClick,
+                enabled = !uiState.isSupporting,
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            ) {
+                if (uiState.isSupporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = null,
+                        tint = StatusReported,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer12()
+                    Text(
+                        text = "${stringResource(R.string.details_support_button)} ($supportersCount)",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+        }
+
+        uiState.supportErrorRes?.let { messageRes ->
+            Text(
+                text = stringResource(messageRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun Spacer12() {
+    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
 }
 
 @Composable
@@ -396,7 +504,8 @@ private fun ReportDetailsContentPreview() {
                     )
                 ),
                 onBackClick = {},
-                onRetryClick = {}
+                onRetryClick = {},
+                onSupportClick = {}
             )
         }
     }

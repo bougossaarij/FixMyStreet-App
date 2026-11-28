@@ -6,5 +6,9 @@ import com.example.fixmystreet.domain.models.Report
 data class ReportDetailsUiState(
     val isLoading: Boolean = true,
     val report: Report? = null,
-    @StringRes val errorMessageRes: Int? = null
+    @StringRes val errorMessageRes: Int? = null,
+    val isOwnReport: Boolean = false,
+    val hasSupported: Boolean = false,
+    val isSupporting: Boolean = false,
+    @StringRes val supportErrorRes: Int? = null
 )
