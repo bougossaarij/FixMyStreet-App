@@ -31,15 +31,10 @@
     <string name="auth_password_label">Mot de passe</string>
     <string name="auth_show_password">Afficher</string>
     <string name="auth_hide_password">Masquer</string>
-    <string name="auth_forgot_password">Mot de passe oublié ?</string>
     <string name="auth_login_button">Se connecter</string>
     <string name="auth_no_account">Pas encore de compte ?</string>
     <string name="auth_register_link">S\'inscrire</string>
-    <string name="auth_reset_email_sent">Si un compte existe avec cette adresse, un e-mail de réinitialisation vient d\'être envoyé.</string>
     <string name="auth_confirm_password_label">Confirmer le mot de passe</string>
-    <string name="auth_or">ou</string>
-    <string name="auth_google_button">Continuer avec Google</string>
-    <string name="auth_google_soon">Connexion avec Google bientôt disponible.</string>
 
     <string name="auth_register_title">Inscription</string>
     <string name="auth_register_subtitle">Rejoignez FixMyStreet et contribuez à une ville plus propre !</string>
@@ -135,6 +130,7 @@
     <string name="create_report_location_undefined">Position non définie</string>
     <string name="create_report_location_coordinates">%1$.5f, %2$.5f</string>
     <string name="create_report_locate">Utiliser ma position actuelle</string>
+    <string name="create_report_adjust">Ajuster sur la carte</string>
     <string name="create_report_submit">Envoyer le signalement</string>
     <string name="create_report_location_searching">Recherche de la position…</string>
 
@@ -182,6 +178,12 @@
     <string name="details_own_report">Vous avez créé ce signalement.</string>
     <string name="error_report_already_supported">Vous soutenez déjà ce signalement.</string>
     <string name="error_report_own">Vous ne pouvez pas soutenir votre propre signalement.</string>
+    <string name="report_delete">Supprimer</string>
+    <string name="report_delete_confirmation_title">Supprimer le signalement</string>
+    <string name="report_delete_confirmation_message">Voulez-vous vraiment supprimer ce signalement ?</string>
+    <string name="error_report_cannot_delete_supporters">Ce signalement est soutenu par d’autres citoyens et ne peut plus être supprimé.</string>
+    <string name="error_report_invalid_status_deletion">Ce signalement ne peut plus être supprimé car son statut a changé.</string>
+    <string name="report_deleted_success">Signalement supprimé avec succès.</string>
 
     <plurals name="details_citizens_reported">
         <item quantity="one">%d citoyen a signalé ce problème</item>
@@ -246,4 +248,9 @@
         <item quantity="many">%d soutiens</item>
         <item quantity="other">%d soutiens</item>
     </plurals>
+
+    <string name="map_title">Carte des problèmes</string>
+    <string name="map_locate">Centrer sur ma position</string>
+
+    <string name="report_pending_sync">En attente d\'envoi</string>
 </resources>

@@ -26,10 +26,14 @@ class LocationDataSource @Inject constructor(
      */
     suspend fun getCurrentLocation(): ReportLocation? {
         val cancellationSource = CancellationTokenSource()
-        val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
-            fusedLocationClient
-                .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellationSource.token)
-                .await()
+        val location = try {
+            withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                fusedLocationClient
+                    .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellationSource.token)
+                    .await()
+            }
+        } catch (_: SecurityException) {
+            null
         } ?: return null
 
         return ReportLocation(
@@ -40,7 +44,7 @@ class LocationDataSource @Inject constructor(
     }
 
     /** Adresse lisible, ou null si le service d'adresses n'est pas joignable. */
-    private suspend fun resolveAddress(latitude: Double, longitude: Double): String? =
+    suspend fun resolveAddress(latitude: Double, longitude: Double): String? =
         withContext(Dispatchers.IO) {
             if (!Geocoder.isPresent()) return@withContext null
             try {

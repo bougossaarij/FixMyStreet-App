@@ -1,25 +1,34 @@
 package com.example.fixmystreet.data.data_sources.remote.reports
 
 import com.example.fixmystreet.data.data_sources.remote.dto.ReportDto
-import com.example.fixmystreet.data.data_sources.remote.dto.toDto
-import com.example.fixmystreet.domain.models.NewReport
+import com.example.fixmystreet.domain.models.ReportStatus
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import javax.inject.Inject
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
-import com.google.firebase.firestore.AggregateSource
 
 /** Résultat d'une tentative de soutien. */
 enum class SupportOutcome {
     SUPPORTED,
     ALREADY_SUPPORTED,
-    REPORT_NOT_FOUND
+    REPORT_NOT_FOUND,
+    REPORT_NOT_OPEN
+}
+
+enum class DeleteOutcome {
+    DELETED,
+    REPORT_NOT_FOUND,
+    NOT_AUTHOR,
+    HAS_SUPPORTERS,
+    INVALID_STATUS
 }
 
 class ReportRemoteDataSource @Inject constructor(
@@ -29,24 +38,25 @@ class ReportRemoteDataSource @Inject constructor(
     private val reportsCollection
         get() = firestore.collection(COLLECTION_REPORTS)
 
-    /** Crée le signalement et le soutien de son auteur dans une seule opération. */
-    suspend fun createReport(newReport: NewReport, photoBase64: String): ReportDto {
-        val document = reportsCollection.document()
-        val createdAt = System.currentTimeMillis()
-        val dto = newReport.toDto(
-            id = document.id,
-            photoBase64 = photoBase64,
-            createdAt = createdAt
-        )
+    /** Identifiant d'un futur signalement, généré sur l'appareil (sans réseau). */
+    fun newReportId(): String = reportsCollection.document().id
 
+    /** Interroge le serveur (pas le cache) : échoue s'il n'y a pas de connexion. */
+    suspend fun reportExists(reportId: String): Boolean =
+        withTimeout(QUERY_TIMEOUT_MS) {
+            reportsCollection.document(reportId).get(Source.SERVER).await().exists()
+        }
+
+    /** Crée le signalement et le soutien de son auteur dans une seule opération. */
+    suspend fun createReport(report: ReportDto) {
+        val document = reportsCollection.document(report.id)
         val batch = firestore.batch()
-        batch.set(document, dto)
+        batch.set(document, report)
         batch.set(
-            document.collection(COLLECTION_SUPPORTERS).document(newReport.authorId),
-            mapOf(FIELD_CREATED_AT to createdAt)
+            document.collection(COLLECTION_SUPPORTERS).document(report.authorId),
+            mapOf(FIELD_CREATED_AT to report.createdAt)
         )
         withTimeout(WRITE_TIMEOUT_MS) { batch.commit().await() }
-        return dto
     }
 
     fun observeReports(): Flow<List<ReportDto>> = callbackFlow {
@@ -86,16 +96,70 @@ class ReportRemoteDataSource @Inject constructor(
 
         return withTimeout(WRITE_TIMEOUT_MS) {
             firestore.runTransaction { transaction ->
-                if (!transaction.get(reportRef).exists()) {
+
+                val reportSnapshot = transaction.get(reportRef)
+
+                if (!reportSnapshot.exists()) {
                     return@runTransaction SupportOutcome.REPORT_NOT_FOUND
                 }
+
+                if (reportSnapshot.getString(FIELD_STATUS) == "IN_PROGRESS" ||
+                    reportSnapshot.getString(FIELD_STATUS) == "RESOLVED"
+                ) {
+                    return@runTransaction SupportOutcome.REPORT_NOT_OPEN
+                }
+
                 if (transaction.get(supporterRef).exists()) {
                     return@runTransaction SupportOutcome.ALREADY_SUPPORTED
                 }
-                transaction.set(supporterRef, mapOf(FIELD_CREATED_AT to System.currentTimeMillis()))
-                transaction.update(reportRef, FIELD_SUPPORTERS_COUNT, FieldValue.increment(1))
+
+                transaction.set(
+                    supporterRef,
+                    mapOf(FIELD_CREATED_AT to System.currentTimeMillis())
+                )
+
+                transaction.update(
+                    reportRef,
+                    FIELD_SUPPORTERS_COUNT,
+                    FieldValue.increment(1)
+                )
+
                 SupportOutcome.SUPPORTED
             }.await()
+        }
+    }
+
+    /** Supprime un signalement (si REPORTED et sans autres soutiens). */
+    suspend fun deleteReport(reportId: String, userId: String): DeleteOutcome {
+        val reportRef = reportsCollection.document(reportId)
+        val supportersRef = reportRef.collection(COLLECTION_SUPPORTERS)
+
+        return withTimeout(WRITE_TIMEOUT_MS) {
+            val snapshot = reportRef.get(Source.SERVER).await()
+            if (!snapshot.exists()) {
+                return@withTimeout DeleteOutcome.REPORT_NOT_FOUND
+            }
+            val authorId = snapshot.getString("authorId")
+            if (authorId != userId) {
+                return@withTimeout DeleteOutcome.NOT_AUTHOR
+            }
+            val status = snapshot.getString(FIELD_STATUS)
+            if (status != ReportStatus.REPORTED.name) {
+                return@withTimeout DeleteOutcome.INVALID_STATUS
+            }
+
+            val supportersDocs = supportersRef.get(Source.SERVER).await().documents
+            val hasOtherSupporters = supportersDocs.any { it.id != userId }
+            if (hasOtherSupporters) {
+                return@withTimeout DeleteOutcome.HAS_SUPPORTERS
+            }
+
+            val batch = firestore.batch()
+            supportersDocs.forEach { batch.delete(it.reference) }
+            batch.delete(reportRef)
+            batch.commit().await()
+
+            DeleteOutcome.DELETED
         }
     }
 
@@ -112,6 +176,7 @@ class ReportRemoteDataSource @Inject constructor(
             }
         awaitClose { registration.remove() }
     }
+
     /** Signalements d'une catégorie dont la latitude est dans la bande donnée. */
     suspend fun findReportsInLatitudeBand(
         category: String,
@@ -129,37 +194,41 @@ class ReportRemoteDataSource @Inject constructor(
         }
         return snapshot.documents.mapNotNull { it.toReportDto() }
     }
-    /** Change le statut et ajoute une entrée à l'historique (réservé aux administrateurs). */
+
     suspend fun updateStatus(reportId: String, status: String, note: String?) {
-        val historyEntry = mapOf(
-            "status" to status,
-            "timestamp" to System.currentTimeMillis(),
-            "note" to note
-        )
-        withTimeout(WRITE_TIMEOUT_MS) {
-            reportsCollection.document(reportId)
-                .update(
-                    mapOf(
-                        FIELD_STATUS to status,
-                        FIELD_STATUS_HISTORY to FieldValue.arrayUnion(historyEntry)
-                    )
+        val reportRef = reportsCollection.document(reportId)
+        val timestamp = System.currentTimeMillis()
+
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(reportRef)
+            if (!snapshot.exists()) return@runTransaction
+
+            val currentHistory = snapshot.get(FIELD_STATUS_HISTORY) as? List<*> ?: emptyList<Any>()
+            val newEntry = mapOf(
+                "status" to status,
+                "timestamp" to timestamp,
+                "note" to note
+            )
+
+            transaction.update(
+                reportRef,
+                mapOf(
+                    FIELD_STATUS to status,
+                    FIELD_STATUS_HISTORY to (currentHistory + newEntry)
                 )
-                .await()
-        }
+            )
+        }.await()
     }
 
     suspend fun updateResolutionEstimate(reportId: String, minDays: Int, maxDays: Int) {
-        withTimeout(WRITE_TIMEOUT_MS) {
-            reportsCollection.document(reportId)
-                .update(
-                    mapOf(
-                        FIELD_ESTIMATED_MIN_DAYS to minDays,
-                        FIELD_ESTIMATED_MAX_DAYS to maxDays
-                    )
-                )
-                .await()
-        }
+        reportsCollection.document(reportId).update(
+            mapOf(
+                FIELD_ESTIMATED_MIN_DAYS to minDays,
+                FIELD_ESTIMATED_MAX_DAYS to maxDays
+            )
+        ).await()
     }
+
     /** Signalements les plus récents (tous, ou d'un seul statut), jusqu'à la limite demandée. */
     fun observeReportsPage(status: String?, limit: Long): Flow<List<ReportDto>> = callbackFlow {
         val baseQuery: Query = if (status == null) {
@@ -180,6 +249,7 @@ class ReportRemoteDataSource @Inject constructor(
             }
         awaitClose { registration.remove() }
     }
+
     /** Nombre de signalements (tous, ou d'un seul statut), compté côté Firestore. */
     suspend fun countReports(status: String? = null): Long {
         val query = if (status == null) {
@@ -192,6 +262,7 @@ class ReportRemoteDataSource @Inject constructor(
         }
         return snapshot.count
     }
+
     private fun DocumentSnapshot.toReportDto(): ReportDto? =
         toObject(ReportDto::class.java)?.copy(id = id)
 

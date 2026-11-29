@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fixmystreet.R
-import com.example.fixmystreet.ui.authentication.components.AuthGoogleButton
-import com.example.fixmystreet.ui.authentication.components.AuthOrDivider
 import com.example.fixmystreet.ui.authentication.components.AuthPrimaryButton
 import com.example.fixmystreet.ui.authentication.components.AuthTextField
 import com.example.fixmystreet.ui.authentication.login.state_holder.LoginUiState
@@ -60,8 +58,6 @@ fun LoginScreen(
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onLoginClick = viewModel::onLoginClick,
-        onForgotPasswordClick = viewModel::onForgotPasswordClick,
-        onGoogleClick = viewModel::onGoogleSignInClick,
         onRegisterClick = onNavigateToRegister
     )
 }
@@ -72,8 +68,6 @@ private fun LoginContent(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLoginClick: () -> Unit,
-    onForgotPasswordClick: () -> Unit,
-    onGoogleClick: () -> Unit,
     onRegisterClick: () -> Unit
 ) {
     Column(
@@ -106,31 +100,16 @@ private fun LoginContent(
                 enabled = !uiState.isLoading
             )
 
-            Column {
-                AuthTextField(
-                    value = uiState.password,
-                    onValueChange = onPasswordChange,
-                    label = stringResource(R.string.auth_password_label),
-                    leadingIcon = Icons.Filled.Lock,
-                    isPassword = true,
-                    imeAction = ImeAction.Done,
-                    enabled = !uiState.isLoading,
-                    onDone = onLoginClick
-                )
-
-                TextButton(
-                    onClick = onForgotPasswordClick,
-                    enabled = !uiState.isLoading,
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text(
-                        text = stringResource(R.string.auth_forgot_password),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
+            AuthTextField(
+                value = uiState.password,
+                onValueChange = onPasswordChange,
+                label = stringResource(R.string.auth_password_label),
+                leadingIcon = Icons.Filled.Lock,
+                isPassword = true,
+                imeAction = ImeAction.Done,
+                enabled = !uiState.isLoading,
+                onDone = onLoginClick
+            )
 
             uiState.errorMessageRes?.let { messageRes ->
                 Text(
@@ -141,25 +120,12 @@ private fun LoginContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            uiState.infoMessageRes?.let { messageRes ->
-                Text(
-                    text = stringResource(messageRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
 
             AuthPrimaryButton(
                 text = stringResource(R.string.auth_login_button),
                 isLoading = uiState.isLoading,
                 onClick = onLoginClick
             )
-
-            AuthOrDivider()
-
-            AuthGoogleButton(enabled = !uiState.isLoading, onClick = onGoogleClick)
 
             RegisterRow(enabled = !uiState.isLoading, onClick = onRegisterClick)
         }
@@ -218,8 +184,6 @@ private fun LoginContentPreview() {
                 onEmailChange = {},
                 onPasswordChange = {},
                 onLoginClick = {},
-                onForgotPasswordClick = {},
-                onGoogleClick = {},
                 onRegisterClick = {}
             )
         }

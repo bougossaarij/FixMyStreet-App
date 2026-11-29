@@ -36,8 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fixmystreet.R
-import com.example.fixmystreet.ui.authentication.components.AuthGoogleButton
-import com.example.fixmystreet.ui.authentication.components.AuthOrDivider
 import com.example.fixmystreet.ui.authentication.components.AuthPrimaryButton
 import com.example.fixmystreet.ui.authentication.components.AuthTextField
 import com.example.fixmystreet.ui.authentication.register.state_holder.RegisterUiState
@@ -63,7 +61,6 @@ fun RegisterScreen(
         onPasswordChange = viewModel::onPasswordChange,
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onRegisterClick = viewModel::onRegisterClick,
-        onGoogleClick = viewModel::onGoogleSignUpClick,
         onLoginClick = onNavigateToLogin
     )
 }
@@ -76,7 +73,6 @@ private fun RegisterContent(
     onPasswordChange: (String) -> Unit,
     onConfirmPasswordChange: (String) -> Unit,
     onRegisterClick: () -> Unit,
-    onGoogleClick: () -> Unit,
     onLoginClick: () -> Unit
 ) {
     Column(
@@ -146,25 +142,11 @@ private fun RegisterContent(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            uiState.infoMessageRes?.let { messageRes ->
-                Text(
-                    text = stringResource(messageRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
             AuthPrimaryButton(
                 text = stringResource(R.string.auth_register_button),
                 isLoading = uiState.isLoading,
                 onClick = onRegisterClick
             )
-
-            AuthOrDivider()
-
-            AuthGoogleButton(enabled = !uiState.isLoading, onClick = onGoogleClick)
 
             LoginRow(enabled = !uiState.isLoading, onClick = onLoginClick)
         }
@@ -225,7 +207,6 @@ private fun RegisterContentPreview() {
                 onPasswordChange = {},
                 onConfirmPasswordChange = {},
                 onRegisterClick = {},
-                onGoogleClick = {},
                 onLoginClick = {}
             )
         }

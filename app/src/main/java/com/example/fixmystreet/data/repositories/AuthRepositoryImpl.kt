@@ -45,13 +45,6 @@ class AuthRepositoryImpl @Inject constructor(
         remoteDataSource.signOut()
     }
 
-    override suspend fun sendPasswordReset(
-        email: String
-    ): Resource<Unit> =
-        safeAuthCall {
-            remoteDataSource.sendPasswordReset(email)
-        }
-
     private suspend fun <T> safeAuthCall(
         block: suspend () -> T
     ): Resource<T> =

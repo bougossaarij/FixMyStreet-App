@@ -26,4 +26,12 @@ class LocationRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Resource.Error(throwable = LocationException.Unknown)
         }
+    override suspend fun getAddress(latitude: Double, longitude: Double): String? =
+        try {
+            locationDataSource.resolveAddress(latitude, longitude)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
 }

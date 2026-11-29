@@ -12,5 +12,7 @@ data class Report(
     val createdAt: Long,
     val supportersCount: Int,
     val estimatedResolution: ResolutionEstimate? = null,
-    val statusHistory: List<StatusHistoryEntry> = emptyList()
+    val statusHistory: List<StatusHistoryEntry> = emptyList(),
+    /** Vrai tant que le signalement n'a pas encore été envoyé à Firestore. */
+    val isPendingSync: Boolean = false
 )

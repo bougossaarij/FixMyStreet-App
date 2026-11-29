@@ -7,6 +7,7 @@ import com.example.fixmystreet.common.Resource
 import com.example.fixmystreet.domain.models.Report
 import com.example.fixmystreet.domain.models.User
 import com.example.fixmystreet.domain.use_cases.authentication.ObserveCurrentUserUseCase
+import com.example.fixmystreet.domain.use_cases.reports.DeleteReportUseCase
 import com.example.fixmystreet.domain.use_cases.reports.ObserveHasSupportedUseCase
 import com.example.fixmystreet.domain.use_cases.reports.ObserveReportUseCase
 import com.example.fixmystreet.domain.use_cases.reports.SupportReportUseCase
@@ -31,7 +32,8 @@ class ReportDetailsViewModel @Inject constructor(
     private val observeReport: ObserveReportUseCase,
     observeCurrentUser: ObserveCurrentUserUseCase,
     observeHasSupported: ObserveHasSupportedUseCase,
-    private val supportReport: SupportReportUseCase
+    private val supportReport: SupportReportUseCase,
+    private val deleteReport: DeleteReportUseCase
 ) : ViewModel() {
 
     private val reportId: String = savedStateHandle.get<String>(REPORT_ID_ARG).orEmpty()
@@ -71,6 +73,37 @@ class ReportDetailsViewModel @Inject constructor(
         }
     }
 
+    fun onDeleteClick() {
+        actions.update { it.copy(showDeleteConfirmation = true, deleteErrorRes = null) }
+    }
+
+    fun onDeleteDismiss() {
+        actions.update { it.copy(showDeleteConfirmation = false) }
+    }
+
+    fun onDeleteConfirm() {
+        val report = uiState.value.report ?: return
+        if (actions.value.isDeleting) return
+
+        viewModelScope.launch {
+            actions.update {
+                it.copy(
+                    isDeleting = true,
+                    showDeleteConfirmation = false,
+                    deleteErrorRes = null
+                )
+            }
+            val result = deleteReport(report.id)
+            actions.update {
+                it.copy(
+                    isDeleting = false,
+                    isDeleted = result is Resource.Success,
+                    deleteErrorRes = (result as? Resource.Error)?.throwable?.toReportMessageRes()
+                )
+            }
+        }
+    }
+
     private fun buildState(
         resource: Resource<Report>,
         user: User?,
@@ -88,12 +121,20 @@ class ReportDetailsViewModel @Inject constructor(
             isOwnReport = user != null && resource.data.authorId == user.id,
             hasSupported = hasSupported,
             isSupporting = currentActions.isSupporting,
-            supportErrorRes = currentActions.supportErrorRes
+            supportErrorRes = currentActions.supportErrorRes,
+            showDeleteConfirmation = currentActions.showDeleteConfirmation,
+            isDeleting = currentActions.isDeleting,
+            deleteErrorRes = currentActions.deleteErrorRes,
+            isDeleted = currentActions.isDeleted
         )
     }
 
     private data class ActionsState(
         val isSupporting: Boolean = false,
-        val supportErrorRes: Int? = null
+        val supportErrorRes: Int? = null,
+        val showDeleteConfirmation: Boolean = false,
+        val isDeleting: Boolean = false,
+        val deleteErrorRes: Int? = null,
+        val isDeleted: Boolean = false
     )
 }

@@ -40,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fixmystreet.ui.admin.ui_elements.AdminReportsScreen
 import com.example.fixmystreet.ui.admin.ui_elements.AdminReportDetailsScreen
+import com.example.fixmystreet.ui.map.ui_elements.MapScreen
+
 // Écrans sur lesquels la barre du bas est visible (et le menu latéral utilisable)
 private val bottomBarRoutes = setOf(
     Screen.Home.route,
@@ -252,7 +254,11 @@ fun FixMyStreetApp(
                     ReportTrackingScreen(onBackClick = { navController.popBackStack() })
                 }
                 composable(Screen.ReportMap.route) {
-                    PlaceholderScreen(title = stringResource(R.string.nav_map))
+                    MapScreen(
+                        onReportClick = { reportId ->
+                            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+                        }
+                    )
                 }
                 composable(Screen.CreateReport.route) {
                     CreateReportScreen(

@@ -19,4 +19,6 @@ sealed class ReportException : Exception() {
     data object NotAdmin : ReportException()
     data object StatusUnchanged : ReportException()
     data object InvalidEstimate : ReportException()
+    data object CannotDeleteWithSupporters : ReportException()
+    data object InvalidStatusForDeletion : ReportException()
 }

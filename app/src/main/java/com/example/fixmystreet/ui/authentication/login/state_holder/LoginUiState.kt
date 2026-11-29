@@ -7,6 +7,5 @@ data class LoginUiState(
     val password: String = "",
     val isLoading: Boolean = false,
     @param:StringRes val errorMessageRes: Int? = null,
-    @param:StringRes val infoMessageRes: Int? = null,
     val isLoginSuccessful: Boolean = false
 )

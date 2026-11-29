@@ -9,6 +9,5 @@ data class RegisterUiState(
     val confirmPassword: String = "",
     val isLoading: Boolean = false,
     @param:StringRes val errorMessageRes: Int? = null,
-    @param:StringRes val infoMessageRes: Int? = null,
     val isRegisterSuccessful: Boolean = false
 )

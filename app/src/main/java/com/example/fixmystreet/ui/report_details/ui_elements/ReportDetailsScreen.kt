@@ -20,13 +20,16 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +58,6 @@ import com.example.fixmystreet.ui.components.icon
 import com.example.fixmystreet.ui.components.labelRes
 import com.example.fixmystreet.ui.report_details.state_holder.ReportDetailsUiState
 import com.example.fixmystreet.ui.report_details.state_holder.ReportDetailsViewModel
-
 import com.example.fixmystreet.ui.theme.FixMyStreetTheme
 import com.example.fixmystreet.ui.theme.LavenderPale
 import com.example.fixmystreet.ui.theme.StatusResolved
@@ -68,6 +70,7 @@ import com.example.fixmystreet.ui.theme.StatusReported
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.ButtonDefaults
 
 @Composable
 fun ReportDetailsScreen(
@@ -77,11 +80,20 @@ fun ReportDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(uiState.isDeleted) {
+        if (uiState.isDeleted) {
+            onBackClick()
+        }
+    }
+
     ReportDetailsContent(
         uiState = uiState,
         onBackClick = onBackClick,
         onRetryClick = viewModel::onRetryClick,
         onSupportClick = viewModel::onSupportClick,
+        onDeleteClick = viewModel::onDeleteClick,
+        onDeleteDismiss = viewModel::onDeleteDismiss,
+        onDeleteConfirm = viewModel::onDeleteConfirm,
         onHistoryClick = onHistoryClick
     )
 }
@@ -92,6 +104,9 @@ private fun ReportDetailsContent(
     onBackClick: () -> Unit,
     onRetryClick: () -> Unit,
     onSupportClick: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onDeleteDismiss: () -> Unit,
+    onDeleteConfirm: () -> Unit,
     onHistoryClick: () -> Unit
 ) {
     val report = uiState.report
@@ -102,6 +117,7 @@ private fun ReportDetailsContent(
                 report = report,
                 uiState = uiState,
                 onSupportClick = onSupportClick,
+                onDeleteClick = onDeleteClick,
                 onHistoryClick = onHistoryClick
             )
             uiState.errorMessageRes != null -> ErrorState(
@@ -118,6 +134,24 @@ private fun ReportDetailsContent(
                 .align(Alignment.TopStart)
                 .padding(12.dp)
         )
+
+        if (uiState.showDeleteConfirmation) {
+            AlertDialog(
+                onDismissRequest = onDeleteDismiss,
+                title = { Text(text = stringResource(R.string.report_delete_confirmation_title)) },
+                text = { Text(text = stringResource(R.string.report_delete_confirmation_message)) },
+                confirmButton = {
+                    TextButton(onClick = onDeleteConfirm) {
+                        Text(text = stringResource(R.string.report_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDeleteDismiss) {
+                        Text(text = stringResource(R.string.common_cancel))
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -144,6 +178,7 @@ private fun ReportDetailsBody(
     report: Report,
     uiState: ReportDetailsUiState,
     onSupportClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     onHistoryClick: () -> Unit
 ) {
     Column(
@@ -179,9 +214,13 @@ private fun ReportDetailsBody(
                 supportersCount = report.supportersCount,
                 onSupportClick = onSupportClick
             )
+            DeleteSection(
+                report = report,
+                uiState = uiState,
+                onDeleteClick = onDeleteClick
+            )
             EstimateSection(estimate = report.estimatedResolution)
             StatusSummarySection(report = report, onHistoryClick = onHistoryClick)
-
         }
     }
 }
@@ -270,8 +309,65 @@ private fun SupportSection(
 }
 
 @Composable
+private fun DeleteSection(
+    report: Report,
+    uiState: ReportDetailsUiState,
+    onDeleteClick: () -> Unit
+) {
+    if (uiState.isOwnReport && report.status == ReportStatus.REPORTED) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (report.supportersCount <= 1) {
+                OutlinedButton(
+                    onClick = onDeleteClick,
+                    enabled = !uiState.isDeleting,
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                ) {
+                    if (uiState.isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.report_delete),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.error_report_cannot_delete_supporters),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            uiState.deleteErrorRes?.let { messageRes ->
+                Text(
+                    text = stringResource(messageRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun Spacer12() {
-    androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
+    Spacer(modifier = Modifier.width(8.dp))
 }
 
 @Composable
@@ -436,6 +532,7 @@ fun EstimateSection(estimate: ResolutionEstimate?) {
         }
     }
 }
+
 @Composable
 private fun StatusSummarySection(report: Report, onHistoryClick: () -> Unit) {
     val lastChange = report.statusHistory.maxOfOrNull { it.timestamp } ?: report.createdAt
@@ -524,6 +621,9 @@ private fun ReportDetailsContentPreview() {
                 onBackClick = {},
                 onRetryClick = {},
                 onSupportClick = {},
+                onDeleteClick = {},
+                onDeleteDismiss = {},
+                onDeleteConfirm = {},
                 onHistoryClick = {}
             )
         }

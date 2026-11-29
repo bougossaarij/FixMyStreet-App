@@ -17,7 +17,7 @@ interface ReportRepository {
 
     fun observeReport(reportId: String): Flow<Resource<Report>>
     suspend fun supportReport(reportId: String, userId: String): Resource<Unit>
-
+    suspend fun deleteReport(reportId: String, userId: String): Resource<Unit>
     fun observeHasSupported(reportId: String, userId: String): Flow<Boolean>
     suspend fun findReportsInLatitudeBand(
         category: ReportCategory,

@@ -2,7 +2,6 @@ package com.example.fixmystreet.ui.authentication.register.state_holder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fixmystreet.R
 import com.example.fixmystreet.common.Resource
 import com.example.fixmystreet.domain.use_cases.authentication.RegisterUseCase
 import com.example.fixmystreet.ui.authentication.toAuthMessageRes
@@ -23,20 +22,20 @@ class RegisterViewModel @Inject constructor(
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
 
     fun onFullNameChange(fullName: String) {
-        _uiState.update { it.copy(fullName = fullName, errorMessageRes = null, infoMessageRes = null) }
+        _uiState.update { it.copy(fullName = fullName, errorMessageRes = null) }
     }
 
     fun onEmailChange(email: String) {
-        _uiState.update { it.copy(email = email, errorMessageRes = null, infoMessageRes = null) }
+        _uiState.update { it.copy(email = email, errorMessageRes = null) }
     }
 
     fun onPasswordChange(password: String) {
-        _uiState.update { it.copy(password = password, errorMessageRes = null, infoMessageRes = null) }
+        _uiState.update { it.copy(password = password, errorMessageRes = null) }
     }
 
     fun onConfirmPasswordChange(confirmPassword: String) {
         _uiState.update {
-            it.copy(confirmPassword = confirmPassword, errorMessageRes = null, infoMessageRes = null)
+            it.copy(confirmPassword = confirmPassword, errorMessageRes = null)
         }
     }
 
@@ -45,7 +44,7 @@ class RegisterViewModel @Inject constructor(
         if (state.isLoading) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessageRes = null, infoMessageRes = null) }
+            _uiState.update { it.copy(isLoading = true, errorMessageRes = null) }
             val result = registerUseCase(
                 fullName = state.fullName,
                 email = state.email,
@@ -67,9 +66,4 @@ class RegisterViewModel @Inject constructor(
         }
     }
 
-    fun onGoogleSignUpClick() {
-        _uiState.update {
-            it.copy(errorMessageRes = null, infoMessageRes = R.string.auth_google_soon)
-        }
-    }
 }

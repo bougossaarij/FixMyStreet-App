@@ -23,8 +23,4 @@ interface AuthRepository {
     ): Resource<User>
 
     suspend fun signOut()
-
-    suspend fun sendPasswordReset(
-        email: String
-    ): Resource<Unit>
 }

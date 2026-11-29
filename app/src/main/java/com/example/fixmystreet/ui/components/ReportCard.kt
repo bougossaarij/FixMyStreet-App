@@ -92,13 +92,20 @@ fun StatusAgeBadge(report: Report, modifier: Modifier = Modifier) {
         resources.getQuantityString(R.plurals.days_count, days, days)
     }
 
+    val label = if (report.isPendingSync) {
+        stringResource(R.string.report_pending_sync)
+    } else {
+        "${stringResource(report.status.labelRes())} • $ageLabel"
+    }
+    val color = if (report.isPendingSync) VioletPrimary else report.status.badgeColor()
+
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = report.status.badgeColor()
+        color = color
     ) {
         Text(
-            text = "${stringResource(report.status.labelRes())} • $ageLabel",
+            text = label,
             style = MaterialTheme.typography.labelLarge,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)

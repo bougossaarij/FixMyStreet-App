@@ -49,10 +49,6 @@ class AuthRemoteDataSource @Inject constructor(
         firebaseAuth.signOut()
     }
 
-    suspend fun sendPasswordReset(email: String) {
-        firebaseAuth.sendPasswordResetEmail(email).await()
-    }
-
     private fun FirebaseUser.toDto(): UserDto = UserDto(
         id = uid,
         fullName = displayName.orEmpty(),

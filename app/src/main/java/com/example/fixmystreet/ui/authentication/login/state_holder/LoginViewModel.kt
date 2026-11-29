@@ -2,10 +2,8 @@ package com.example.fixmystreet.ui.authentication.login.state_holder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fixmystreet.R
 import com.example.fixmystreet.common.Resource
 import com.example.fixmystreet.domain.use_cases.authentication.LoginUseCase
-import com.example.fixmystreet.domain.use_cases.authentication.SendPasswordResetUseCase
 import com.example.fixmystreet.ui.authentication.toAuthMessageRes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -17,8 +15,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val loginUseCase: LoginUseCase,
-    private val sendPasswordResetUseCase: SendPasswordResetUseCase
+    private val loginUseCase: LoginUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -26,13 +23,13 @@ class LoginViewModel @Inject constructor(
 
     fun onEmailChange(email: String) {
         _uiState.update {
-            it.copy(email = email, errorMessageRes = null, infoMessageRes = null)
+            it.copy(email = email, errorMessageRes = null)
         }
     }
 
     fun onPasswordChange(password: String) {
         _uiState.update {
-            it.copy(password = password, errorMessageRes = null, infoMessageRes = null)
+            it.copy(password = password, errorMessageRes = null)
         }
     }
 
@@ -52,31 +49,9 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    fun onForgotPasswordClick() {
-        val state = _uiState.value
-        if (state.isLoading) return
-
-        viewModelScope.launch {
-            startLoading()
-            when (val result = sendPasswordResetUseCase(state.email)) {
-                is Resource.Success -> _uiState.update {
-                    it.copy(isLoading = false, infoMessageRes = R.string.auth_reset_email_sent)
-                }
-                is Resource.Error -> showError(result.throwable)
-                Resource.Loading -> Unit
-            }
-        }
-    }
-
-    fun onGoogleSignInClick() {
-        _uiState.update {
-            it.copy(errorMessageRes = null, infoMessageRes = R.string.auth_google_soon)
-        }
-    }
-
     private fun startLoading() {
         _uiState.update {
-            it.copy(isLoading = true, errorMessageRes = null, infoMessageRes = null)
+            it.copy(isLoading = true, errorMessageRes = null)
         }
     }
 
