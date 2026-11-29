@@ -55,6 +55,7 @@ import com.example.fixmystreet.ui.components.icon
 import com.example.fixmystreet.ui.components.labelRes
 import com.example.fixmystreet.ui.report_details.state_holder.ReportDetailsUiState
 import com.example.fixmystreet.ui.report_details.state_holder.ReportDetailsViewModel
+
 import com.example.fixmystreet.ui.theme.FixMyStreetTheme
 import com.example.fixmystreet.ui.theme.LavenderPale
 import com.example.fixmystreet.ui.theme.StatusResolved
@@ -64,10 +65,14 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.ui.text.style.TextAlign
 import com.example.fixmystreet.ui.theme.StatusReported
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Spacer
 
 @Composable
 fun ReportDetailsScreen(
     onBackClick: () -> Unit,
+    onHistoryClick: () -> Unit,
     viewModel: ReportDetailsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,7 +81,8 @@ fun ReportDetailsScreen(
         uiState = uiState,
         onBackClick = onBackClick,
         onRetryClick = viewModel::onRetryClick,
-        onSupportClick = viewModel::onSupportClick
+        onSupportClick = viewModel::onSupportClick,
+        onHistoryClick = onHistoryClick
     )
 }
 
@@ -85,7 +91,8 @@ private fun ReportDetailsContent(
     uiState: ReportDetailsUiState,
     onBackClick: () -> Unit,
     onRetryClick: () -> Unit,
-    onSupportClick: () -> Unit
+    onSupportClick: () -> Unit,
+    onHistoryClick: () -> Unit
 ) {
     val report = uiState.report
 
@@ -94,7 +101,8 @@ private fun ReportDetailsContent(
             report != null -> ReportDetailsBody(
                 report = report,
                 uiState = uiState,
-                onSupportClick = onSupportClick
+                onSupportClick = onSupportClick,
+                onHistoryClick = onHistoryClick
             )
             uiState.errorMessageRes != null -> ErrorState(
                 messageRes = uiState.errorMessageRes,
@@ -135,7 +143,8 @@ private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun ReportDetailsBody(
     report: Report,
     uiState: ReportDetailsUiState,
-    onSupportClick: () -> Unit
+    onSupportClick: () -> Unit,
+    onHistoryClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -171,7 +180,8 @@ private fun ReportDetailsBody(
                 onSupportClick = onSupportClick
             )
             EstimateSection(estimate = report.estimatedResolution)
-            StatusTrackingSection(report = report)
+            StatusSummarySection(report = report, onHistoryClick = onHistoryClick)
+
         }
     }
 }
@@ -376,7 +386,7 @@ private fun CitizensSection(supportersCount: Int) {
 }
 
 @Composable
-private fun EstimateSection(estimate: ResolutionEstimate?) {
+fun EstimateSection(estimate: ResolutionEstimate?) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
@@ -426,51 +436,59 @@ private fun EstimateSection(estimate: ResolutionEstimate?) {
         }
     }
 }
-
 @Composable
-private fun StatusTrackingSection(report: Report) {
-    // Sans historique enregistré, on affiche au moins le statut actuel
-    val entries = report.statusHistory
-        .ifEmpty { listOf(StatusHistoryEntry(report.status, report.createdAt)) }
-        .sortedByDescending { it.timestamp }
+private fun StatusSummarySection(report: Report, onHistoryClick: () -> Unit) {
+    val lastChange = report.statusHistory.maxOfOrNull { it.timestamp } ?: report.createdAt
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.details_status_tracking),
-            style = MaterialTheme.typography.titleLarge
-        )
-        entries.forEach { entry -> StatusHistoryRow(entry = entry) }
-    }
-}
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.details_status_tracking),
+                style = MaterialTheme.typography.titleLarge
+            )
+            TextButton(onClick = onHistoryClick) {
+                Text(
+                    text = stringResource(R.string.details_view_history),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
 
-@Composable
-private fun StatusHistoryRow(entry: StatusHistoryEntry) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Filled.CheckCircle,
-            contentDescription = null,
-            tint = entry.status.badgeColor(),
-            modifier = Modifier.size(28.dp)
-        )
-        Column {
-            Text(
-                text = stringResource(entry.status.labelRes()),
-                style = MaterialTheme.typography.titleMedium
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = report.status.badgeColor(),
+                modifier = Modifier.size(28.dp)
             )
-            Text(
-                text = entry.timestamp.toDisplayDateTime(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            entry.note?.let { note ->
-                Text(text = note, style = MaterialTheme.typography.bodyMedium)
+            Column {
+                Text(
+                    text = stringResource(report.status.labelRes()),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = lastChange.toDisplayDateTime(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 }
+
 
 @Preview(showBackground = true, backgroundColor = 0xFFF8F7FC, heightDp = 1200)
 @Composable
@@ -487,7 +505,7 @@ private fun ReportDetailsContentPreview() {
                         title = "Nid-de-poule dangereux",
                         description = "Nid-de-poule dangereux à proximité du carrefour.",
                         category = ReportCategory.ROADS,
-                        status = ReportStatus.CONFIRMED,
+                        status = ReportStatus.TAKEN_IN_CHARGE,
                         location = ReportLocation(36.8419, 10.1658, "Centre-ville, Tunis"),
                         photoBase64 = "",
                         createdAt = createdAt,
@@ -496,7 +514,7 @@ private fun ReportDetailsContentPreview() {
                         statusHistory = listOf(
                             StatusHistoryEntry(ReportStatus.REPORTED, createdAt),
                             StatusHistoryEntry(
-                                ReportStatus.CONFIRMED,
+                                ReportStatus.TAKEN_IN_CHARGE,
                                 createdAt + 86_400_000L,
                                 "Par les services municipaux"
                             )
@@ -505,7 +523,8 @@ private fun ReportDetailsContentPreview() {
                 ),
                 onBackClick = {},
                 onRetryClick = {},
-                onSupportClick = {}
+                onSupportClick = {},
+                onHistoryClick = {}
             )
         }
     }

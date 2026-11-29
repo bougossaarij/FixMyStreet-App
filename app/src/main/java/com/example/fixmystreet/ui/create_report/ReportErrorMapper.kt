@@ -21,6 +21,9 @@ fun Throwable?.toReportMessageRes(): Int = when (this) {
     ReportException.NetworkError -> R.string.error_network
     ReportException.AlreadySupported -> R.string.error_report_already_supported
     ReportException.CannotSupportOwnReport -> R.string.error_report_own
+    ReportException.NotAdmin -> R.string.error_report_not_admin
+    ReportException.StatusUnchanged -> R.string.error_report_status_unchanged
+    ReportException.InvalidEstimate -> R.string.error_report_invalid_estimate
     else -> R.string.error_unknown
 }
 @StringRes

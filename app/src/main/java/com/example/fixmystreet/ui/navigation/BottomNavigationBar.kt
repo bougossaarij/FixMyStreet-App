@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.fixmystreet.R
 
@@ -84,7 +85,13 @@ private fun RowScope.BottomBarItem(
         selected = selected,
         onClick = onClick,
         icon = { Icon(imageVector = destination.icon, contentDescription = null) },
-        label = { Text(text = stringResource(destination.labelRes)) },
+        label = {
+            Text(
+                text = stringResource(destination.labelRes),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = MaterialTheme.colorScheme.primary,
             selectedTextColor = MaterialTheme.colorScheme.primary,

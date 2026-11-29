@@ -5,6 +5,8 @@ import com.example.fixmystreet.data.data_sources.local.ImageCompressor
 import com.example.fixmystreet.data.data_sources.remote.dto.ReportDto
 import com.example.fixmystreet.data.data_sources.remote.dto.toDomain
 import com.example.fixmystreet.data.data_sources.remote.reports.ReportRemoteDataSource
+import com.example.fixmystreet.domain.models.ReportStatus
+import com.example.fixmystreet.domain.models.ResolutionEstimate
 import com.example.fixmystreet.data.data_sources.remote.reports.SupportOutcome
 import com.example.fixmystreet.data.repositories.models.ReportException
 import com.example.fixmystreet.domain.models.NewReport
@@ -19,6 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import com.example.fixmystreet.domain.models.AdminReportStats
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 class ReportRepositoryImpl @Inject constructor(
     private val remoteDataSource: ReportRemoteDataSource,
@@ -52,7 +57,7 @@ class ReportRepositoryImpl @Inject constructor(
                 if (dto == null) {
                     Resource.Error(throwable = ReportException.NotFound)
                 } else {
-                    Resource.Success(dto.toDomain())
+                        Resource.Success(dto.toDomain())
                 }
             }
             .onStart { emit(Resource.Loading) }
@@ -94,6 +99,78 @@ class ReportRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Resource.Error(throwable = e.toReportException())
         }
+    override suspend fun updateReportStatus(
+        reportId: String,
+        status: ReportStatus,
+        note: String?
+    ): Resource<Unit> =
+        try {
+            remoteDataSource.updateStatus(reportId, status.name, note)
+            Resource.Success(Unit)
+        } catch (e: TimeoutCancellationException) {
+            Resource.Error(throwable = ReportException.NetworkError)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Resource.Error(throwable = e.toReportException())
+        }
+
+    override suspend fun updateResolutionEstimate(
+        reportId: String,
+        estimate: ResolutionEstimate
+    ): Resource<Unit> =
+        try {
+            remoteDataSource.updateResolutionEstimate(
+                reportId = reportId,
+                minDays = estimate.minDays,
+                maxDays = estimate.maxDays
+            )
+            Resource.Success(Unit)
+        } catch (e: TimeoutCancellationException) {
+            Resource.Error(throwable = ReportException.NetworkError)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Resource.Error(throwable = e.toReportException())
+        }
+    override suspend fun getAdminReportStats(): Resource<AdminReportStats> =
+        try {
+            coroutineScope {
+                val total = async { remoteDataSource.countReports() }
+                val reported = async { remoteDataSource.countReports(ReportStatus.REPORTED.name) }
+                val takenInCharge =
+                    async { remoteDataSource.countReports(ReportStatus.TAKEN_IN_CHARGE.name) }
+                val inProgress =
+                    async { remoteDataSource.countReports(ReportStatus.IN_PROGRESS.name) }
+                val resolved = async { remoteDataSource.countReports(ReportStatus.RESOLVED.name) }
+
+                Resource.Success(
+                    AdminReportStats(
+                        total = total.await().toInt(),
+                        reported = reported.await().toInt(),
+                        takenInCharge = takenInCharge.await().toInt(),
+                        inProgress = inProgress.await().toInt(),
+                        resolved = resolved.await().toInt()
+                    )
+                )
+            }
+        } catch (e: TimeoutCancellationException) {
+            Resource.Error(throwable = ReportException.NetworkError)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Resource.Error(throwable = e.toReportException())
+        }
+    override fun observeAdminReports(
+        status: ReportStatus?,
+        limit: Int
+    ): Flow<Resource<List<Report>>> =
+        remoteDataSource.observeReportsPage(status?.name, limit.toLong())
+            .map<List<ReportDto>, Resource<List<Report>>> { dtos ->
+                Resource.Success(dtos.map { it.toDomain() })
+            }
+            .onStart { emit(Resource.Loading) }
+            .catch { error -> emit(Resource.Error(throwable = error.toReportException())) }
     private fun Throwable.toReportException(): ReportException = when (this) {
         is ReportException -> this
         is FirebaseFirestoreException -> when (code) {

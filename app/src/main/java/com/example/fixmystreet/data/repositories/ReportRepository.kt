@@ -4,7 +4,10 @@ import com.example.fixmystreet.common.Resource
 import com.example.fixmystreet.domain.models.NewReport
 import com.example.fixmystreet.domain.models.Report
 import com.example.fixmystreet.domain.models.ReportCategory
+import com.example.fixmystreet.domain.models.ReportStatus
+import com.example.fixmystreet.domain.models.ResolutionEstimate
 import kotlinx.coroutines.flow.Flow
+import com.example.fixmystreet.domain.models.AdminReportStats
 
 interface ReportRepository {
 
@@ -21,4 +24,16 @@ interface ReportRepository {
         minLatitude: Double,
         maxLatitude: Double
     ): Resource<List<Report>>
+    suspend fun updateReportStatus(
+        reportId: String,
+        status: ReportStatus,
+        note: String?
+    ): Resource<Unit>
+
+    suspend fun updateResolutionEstimate(
+        reportId: String,
+        estimate: ResolutionEstimate
+    ): Resource<Unit>
+    suspend fun getAdminReportStats(): Resource<AdminReportStats>
+    fun observeAdminReports(status: ReportStatus?, limit: Int): Flow<Resource<List<Report>>>
 }

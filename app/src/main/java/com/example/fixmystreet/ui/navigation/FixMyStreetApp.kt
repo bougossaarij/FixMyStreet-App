@@ -32,7 +32,14 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.example.fixmystreet.ui.report_list.ui_elements.ReportListScreen
 import com.example.fixmystreet.ui.report_details.ui_elements.ReportDetailsScreen
-
+import com.example.fixmystreet.ui.report_details.ui_elements.ReportTrackingScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.fixmystreet.ui.admin.ui_elements.AdminReportsScreen
+import com.example.fixmystreet.ui.admin.ui_elements.AdminReportDetailsScreen
 // Écrans sur lesquels la barre du bas est visible (et le menu latéral utilisable)
 private val bottomBarRoutes = setOf(
     Screen.Home.route,
@@ -40,7 +47,24 @@ private val bottomBarRoutes = setOf(
     Screen.Notifications.route,
     Screen.Profile.route
 )
+private val adminRoutes = setOf(
+    Screen.AdminReports.route,
+    Screen.AdminReportDetails.route
+)
 
+private val citizenRoutes = setOf(
+    Screen.Home.route,
+    Screen.ReportList.route,
+    Screen.MyReports.route,
+    Screen.ReportDetails.route,
+    Screen.ReportTracking.route,
+    Screen.ReportMap.route,
+    Screen.CreateReport.route,
+    Screen.Notifications.route,
+    Screen.Profile.route,
+    Screen.Settings.route,
+    Screen.About.route
+)
 @Composable
 fun FixMyStreetApp(
     drawerViewModel: DrawerViewModel = hiltViewModel()
@@ -51,6 +75,7 @@ fun FixMyStreetApp(
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val isAdmin by drawerViewModel.isAdmin.collectAsStateWithLifecycle()
 
     BackHandler(enabled = drawerState.isOpen) {
         scope.launch { drawerState.close() }
@@ -62,6 +87,28 @@ fun FixMyStreetApp(
             navController.navigate(Screen.Login.route) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
+        }
+    }
+    // Choisit l'espace selon le rôle, et empêche de passer d'un espace à l'autre
+    LaunchedEffect(isAdmin, currentRoute) {
+        val admin = isAdmin ?: return@LaunchedEffect
+        when {
+            currentRoute == Screen.RoleGate.route ->
+                navController.navigate(
+                    if (admin) Screen.AdminReports.route else Screen.Home.route
+                ) {
+                    popUpTo(Screen.RoleGate.route) { inclusive = true }
+                }
+
+            admin && currentRoute in citizenRoutes ->
+                navController.navigate(Screen.AdminReports.route) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                }
+
+            !admin && currentRoute in adminRoutes ->
+                navController.navigate(Screen.Home.route) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                }
         }
     }
 
@@ -84,7 +131,11 @@ fun FixMyStreetApp(
         }
     ) {
         Scaffold(
-            contentWindowInsets = if (currentRoute == Screen.Splash.route || currentRoute == null) {
+            contentWindowInsets = if (
+                currentRoute == Screen.Splash.route ||
+                currentRoute == null ||
+                currentRoute in adminRoutes
+            ) {
                 WindowInsets(0, 0, 0, 0)
             } else {
                 ScaffoldDefaults.contentWindowInsets
@@ -110,8 +161,7 @@ fun FixMyStreetApp(
             ) {
                 composable(Screen.Splash.route) {
                     SplashScreen(
-                        onLoggedIn = { navController.navigateToHomeFrom(Screen.Splash) },
-                        onLoggedOut = {
+                        onLoggedIn = { navController.navigateToRoleGateFrom(Screen.Splash) },                        onLoggedOut = {
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(Screen.Splash.route) { inclusive = true }
                             }
@@ -120,15 +170,35 @@ fun FixMyStreetApp(
                 }
                 composable(Screen.Login.route) {
                     LoginScreen(
-                        onLoginSuccess = { navController.navigateToHomeFrom(Screen.Login) },
-                        onNavigateToRegister = { navController.navigate(Screen.Register.route) }
+                        onLoginSuccess = { navController.navigateToRoleGateFrom(Screen.Login) },                        onNavigateToRegister = { navController.navigate(Screen.Register.route) }
                     )
                 }
                 composable(Screen.Register.route) {
                     RegisterScreen(
-                        onRegisterSuccess = { navController.navigateToHomeFrom(Screen.Login) },
-                        onNavigateToLogin = { navController.popBackStack() }
+                        onRegisterSuccess = { navController.navigateToRoleGateFrom(Screen.Login) },                        onNavigateToLogin = { navController.popBackStack() }
                     )
+                }
+                composable(Screen.RoleGate.route) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+                composable(Screen.AdminReports.route) {
+                    AdminReportsScreen(
+                        onReportClick = { reportId ->
+                            navController.navigate(Screen.AdminReportDetails.createRoute(reportId))
+                        },
+                        onLogoutClick = drawerViewModel::onLogoutClick
+                    )
+                }
+                composable(
+                    route = Screen.AdminReportDetails.route,
+                    arguments = listOf(navArgument(REPORT_ID_ARG) { type = NavType.StringType })
+                ) {
+                    AdminReportDetailsScreen(onBackClick = { navController.popBackStack() })
                 }
                 composable(Screen.Home.route) {
                     HomeScreen(
@@ -166,8 +236,20 @@ fun FixMyStreetApp(
                 composable(
                     route = Screen.ReportDetails.route,
                     arguments = listOf(navArgument(REPORT_ID_ARG) { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val reportId = backStackEntry.arguments?.getString(REPORT_ID_ARG).orEmpty()
+                    ReportDetailsScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onHistoryClick = {
+                            navController.navigate(Screen.ReportTracking.createRoute(reportId))
+                        }
+                    )
+                }
+                composable(
+                    route = Screen.ReportTracking.route,
+                    arguments = listOf(navArgument(REPORT_ID_ARG) { type = NavType.StringType })
                 ) {
-                    ReportDetailsScreen(onBackClick = { navController.popBackStack() })
+                    ReportTrackingScreen(onBackClick = { navController.popBackStack() })
                 }
                 composable(Screen.ReportMap.route) {
                     PlaceholderScreen(title = stringResource(R.string.nav_map))
@@ -204,13 +286,12 @@ fun FixMyStreetApp(
     }
 }
 
-/** Ouvre l'accueil et retire de la pile l'écran d'où l'on vient (et tout ce qui est au-dessus). */
-private fun NavHostController.navigateToHomeFrom(origin: Screen) {
-    navigate(Screen.Home.route) {
+/** Ouvre l'écran de passage (qui choisit l'espace selon le rôle) et retire l'écran d'origine. */
+private fun NavHostController.navigateToRoleGateFrom(origin: Screen) {
+    navigate(Screen.RoleGate.route) {
         popUpTo(origin.route) { inclusive = true }
     }
 }
-
 private fun NavHostController.navigateToTopLevel(screen: Screen) {
     navigate(screen.route) {
         popUpTo(Screen.Home.route) { saveState = true }

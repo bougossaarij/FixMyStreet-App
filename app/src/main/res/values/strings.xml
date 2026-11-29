@@ -87,15 +87,14 @@
     <string name="home_citizens_label">citoyens</string>
     <string name="home_estimate_label">(estimation)</string>
     <string name="home_estimate_days">%1$d-%2$d jours</string>
+    <string name="home_no_reports">Aucun signalement ouvert pour le moment.</string>
 
 
     <!-- ========================================== -->
-    <!-- Statuts des Signalements -->
+    <!-- Statuts des Signalements (4 statuts) -->
     <!-- ========================================== -->
     <string name="status_reported">Signalé</string>
-    <string name="status_received">Reçu</string>
-    <string name="status_confirmed">Confirmé</string>
-    <string name="status_scheduled">Planifié</string>
+    <string name="status_taken_in_charge">Pris en charge</string>
     <string name="status_in_progress">En cours</string>
     <string name="status_resolved">Résolu</string>
 
@@ -124,6 +123,7 @@
     <string name="create_report_photo_empty">Ajoutez une photo du problème</string>
     <string name="create_report_take_photo">Prendre une photo</string>
     <string name="create_report_gallery">Galerie</string>
+    <string name="create_report_edit_photo">Modifier la photo</string>
     <string name="create_report_label_title">Titre</string>
     <string name="create_report_title_hint">Ex. Nid-de-poule dangereux</string>
     <string name="create_report_label_category">Catégorie</string>
@@ -136,6 +136,7 @@
     <string name="create_report_location_coordinates">%1$.5f, %2$.5f</string>
     <string name="create_report_locate">Utiliser ma position actuelle</string>
     <string name="create_report_submit">Envoyer le signalement</string>
+    <string name="create_report_location_searching">Recherche de la position…</string>
 
     <string name="error_report_missing_photo">Ajoutez une photo du problème.</string>
     <string name="error_report_empty_title">Veuillez saisir un titre.</string>
@@ -147,11 +148,13 @@
     <string name="error_report_permission_denied">Vous n\'avez pas l\'autorisation d\'effectuer cette action.</string>
     <string name="error_report_not_found">Ce signalement est introuvable.</string>
     <string name="error_report_image">Impossible de lire cette photo. Essayez-en une autre.</string>
-
-    <string name="create_report_location_searching">Recherche de la position…</string>
     <string name="error_location_permission">La localisation est nécessaire pour signaler un problème. Autorisez-la puis réessayez.</string>
     <string name="error_location_unavailable">Impossible d\'obtenir votre position. Activez la localisation de l\'appareil puis réessayez.</string>
 
+
+    <!-- ========================================== -->
+    <!-- Liste des Signalements & Recherche -->
+    <!-- ========================================== -->
     <string name="report_list_title">Mes Signalements</string>
     <string name="report_list_search_hint">Rechercher un signalement</string>
     <string name="report_list_clear_search">Effacer la recherche</string>
@@ -160,7 +163,13 @@
     <string name="report_list_empty">Aucun signalement trouvé.</string>
     <string name="report_list_retry">Réessayer</string>
     <string name="report_age_today">aujourd\'hui</string>
+    <string name="report_distance_m">%1$d m</string>
+    <string name="report_distance_km">%1$.1f km</string>
 
+
+    <!-- ========================================== -->
+    <!-- Détails, Soutien & Signalements Similaires -->
+    <!-- ========================================== -->
     <string name="details_description_label">Description</string>
     <string name="details_shared_by_many">Le problème est partagé par plusieurs citoyens.</string>
     <string name="details_estimate_title">Durée estimée d\'intervention</string>
@@ -168,22 +177,17 @@
     <string name="details_estimate_disclaimer">Estimation non garantie : cette durée peut varier selon les conditions d\'intervention.</string>
     <string name="details_estimate_none">Aucune estimation n\'a encore été communiquée par les services municipaux.</string>
     <string name="details_status_tracking">Suivi du statut</string>
+    <string name="details_support_button">Soutenir ce signalement</string>
+    <string name="details_supported">Vous soutenez ce signalement</string>
+    <string name="details_own_report">Vous avez créé ce signalement.</string>
+    <string name="error_report_already_supported">Vous soutenez déjà ce signalement.</string>
+    <string name="error_report_own">Vous ne pouvez pas soutenir votre propre signalement.</string>
 
     <plurals name="details_citizens_reported">
         <item quantity="one">%d citoyen a signalé ce problème</item>
         <item quantity="many">%d citoyens ont signalé le même problème</item>
         <item quantity="other">%d citoyens ont signalé le même problème</item>
     </plurals>
-
-    <string name="home_no_reports">Aucun signalement ouvert pour le moment.</string>
-    <string name="report_distance_m">%1$d m</string>
-    <string name="report_distance_km">%1$.1f km</string>
-
-    <string name="details_support_button">Soutenir ce signalement</string>
-    <string name="details_supported">Vous soutenez ce signalement</string>
-    <string name="details_own_report">Vous avez créé ce signalement.</string>
-    <string name="error_report_already_supported">Vous soutenez déjà ce signalement.</string>
-    <string name="error_report_own">Vous ne pouvez pas soutenir votre propre signalement.</string>
 
     <string name="similar_title">Des signalements similaires existent près de vous</string>
     <string name="similar_hint">Soutenez-en un au lieu d\'en créer un nouveau, ou continuez si c\'est un autre problème.</string>
@@ -192,5 +196,54 @@
         <item quantity="one">%d citoyen</item>
         <item quantity="many">%d citoyens</item>
         <item quantity="other">%d citoyens</item>
+    </plurals>
+
+
+    <!-- ========================================== -->
+    <!-- Suivi & Timeline des Signalements -->
+    <!-- ========================================== -->
+    <string name="tracking_title">Suivi du signalement</string>
+    <string name="tracking_ticket">Ticket #%1$s</string>
+    <string name="tracking_pending">En attente…</string>
+    <string name="details_view_history">Voir le suivi complet</string>
+
+    <string name="timeline_reported">Signalement envoyé</string>
+    <string name="timeline_taken_in_charge">Pris en charge par la municipalité</string>
+    <string name="timeline_in_progress">Intervention en cours</string>
+    <string name="timeline_resolved">Problème résolu</string>
+
+    <string name="common_confirm">Valider</string>
+    <string name="common_cancel">Annuler</string>
+
+    <string name="admin_note_label">Note (facultatif)</string>
+
+    <string name="error_report_not_admin">Cette action est réservée aux administrateurs.</string>
+    <string name="error_report_status_unchanged">Le signalement a déjà ce statut.</string>
+    <string name="error_report_invalid_estimate">Durée invalide : de 1 à 90 jours, le maximum ne pouvant pas être inférieur au minimum.</string>
+
+    <!-- Espace administrateur -->
+    <string name="admin_header_title">Administration</string>
+    <string name="admin_header_welcome">Bienvenue, Administrateur 👋</string>
+    <string name="admin_stat_total">Total</string>
+    <string name="admin_stat_reported">Signalés</string>
+    <string name="admin_stat_taken_in_charge">Pris en charge</string>
+    <string name="admin_stat_in_progress">En cours</string>
+    <string name="admin_stat_resolved">Résolus</string>
+    <string name="admin_all_reports">Tous les signalements</string>
+    <string name="admin_load_more">Charger plus</string>
+    <string name="admin_details_title">Détails du signalement</string>
+    <string name="admin_reported_by">Signalé par</string>
+    <string name="admin_citizen_label">Citoyen #%1$s</string>
+    <string name="admin_modify_status">Modifier le statut</string>
+    <string name="admin_estimate_placeholder">Choisir une durée</string>
+    <string name="admin_save">Enregistrer les modifications</string>
+    <string name="admin_saved">Modifications enregistrées.</string>
+    <string name="admin_min_days">Minimum (jours)</string>
+    <string name="admin_max_days">Maximum (jours)</string>
+
+    <plurals name="admin_supporters_count">
+        <item quantity="one">%d soutien</item>
+        <item quantity="many">%d soutiens</item>
+        <item quantity="other">%d soutiens</item>
     </plurals>
 </resources>

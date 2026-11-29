@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
+import com.google.firebase.firestore.AggregateSource
 
 /** Résultat d'une tentative de soutien. */
 enum class SupportOutcome {
@@ -128,7 +129,69 @@ class ReportRemoteDataSource @Inject constructor(
         }
         return snapshot.documents.mapNotNull { it.toReportDto() }
     }
+    /** Change le statut et ajoute une entrée à l'historique (réservé aux administrateurs). */
+    suspend fun updateStatus(reportId: String, status: String, note: String?) {
+        val historyEntry = mapOf(
+            "status" to status,
+            "timestamp" to System.currentTimeMillis(),
+            "note" to note
+        )
+        withTimeout(WRITE_TIMEOUT_MS) {
+            reportsCollection.document(reportId)
+                .update(
+                    mapOf(
+                        FIELD_STATUS to status,
+                        FIELD_STATUS_HISTORY to FieldValue.arrayUnion(historyEntry)
+                    )
+                )
+                .await()
+        }
+    }
 
+    suspend fun updateResolutionEstimate(reportId: String, minDays: Int, maxDays: Int) {
+        withTimeout(WRITE_TIMEOUT_MS) {
+            reportsCollection.document(reportId)
+                .update(
+                    mapOf(
+                        FIELD_ESTIMATED_MIN_DAYS to minDays,
+                        FIELD_ESTIMATED_MAX_DAYS to maxDays
+                    )
+                )
+                .await()
+        }
+    }
+    /** Signalements les plus récents (tous, ou d'un seul statut), jusqu'à la limite demandée. */
+    fun observeReportsPage(status: String?, limit: Long): Flow<List<ReportDto>> = callbackFlow {
+        val baseQuery: Query = if (status == null) {
+            reportsCollection
+        } else {
+            reportsCollection.whereEqualTo(FIELD_STATUS, status)
+        }
+        val registration = baseQuery
+            .orderBy(FIELD_CREATED_AT, Query.Direction.DESCENDING)
+            .limit(limit)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val reports = snapshot?.documents?.mapNotNull { it.toReportDto() }.orEmpty()
+                trySend(reports)
+            }
+        awaitClose { registration.remove() }
+    }
+    /** Nombre de signalements (tous, ou d'un seul statut), compté côté Firestore. */
+    suspend fun countReports(status: String? = null): Long {
+        val query = if (status == null) {
+            reportsCollection
+        } else {
+            reportsCollection.whereEqualTo(FIELD_STATUS, status)
+        }
+        val snapshot = withTimeout(QUERY_TIMEOUT_MS) {
+            query.count().get(AggregateSource.SERVER).await()
+        }
+        return snapshot.count
+    }
     private fun DocumentSnapshot.toReportDto(): ReportDto? =
         toObject(ReportDto::class.java)?.copy(id = id)
 
@@ -143,5 +206,9 @@ class ReportRemoteDataSource @Inject constructor(
         const val FIELD_LATITUDE = "latitude"
         const val MAX_SIMILAR_QUERY = 20L
         const val QUERY_TIMEOUT_MS = 15_000L
+        const val FIELD_STATUS = "status"
+        const val FIELD_STATUS_HISTORY = "statusHistory"
+        const val FIELD_ESTIMATED_MIN_DAYS = "estimatedMinDays"
+        const val FIELD_ESTIMATED_MAX_DAYS = "estimatedMaxDays"
     }
 }

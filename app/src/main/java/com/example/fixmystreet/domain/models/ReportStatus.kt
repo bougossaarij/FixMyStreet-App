@@ -2,9 +2,7 @@ package com.example.fixmystreet.domain.models
 
 enum class ReportStatus {
     REPORTED,
-    RECEIVED,
-    CONFIRMED,
-    SCHEDULED,
+    TAKEN_IN_CHARGE,
     IN_PROGRESS,
     RESOLVED
 }

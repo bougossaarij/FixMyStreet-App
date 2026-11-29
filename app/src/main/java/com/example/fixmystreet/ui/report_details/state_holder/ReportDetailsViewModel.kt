@@ -36,15 +36,15 @@ class ReportDetailsViewModel @Inject constructor(
 
     private val reportId: String = savedStateHandle.get<String>(REPORT_ID_ARG).orEmpty()
     private val retryCount = MutableStateFlow(0)
-    private val supportAction = MutableStateFlow(SupportAction())
+    private val actions = MutableStateFlow(ActionsState())
 
     val uiState: StateFlow<ReportDetailsUiState> = combine(
         retryCount.flatMapLatest { observeReport(reportId) },
         observeCurrentUser(),
         observeHasSupported(reportId),
-        supportAction
-    ) { resource, user, hasSupported, action ->
-        buildState(resource, user, hasSupported, action)
+        actions
+    ) { resource, user, hasSupported, currentActions ->
+        buildState(resource, user, hasSupported, currentActions)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -57,15 +57,16 @@ class ReportDetailsViewModel @Inject constructor(
 
     fun onSupportClick() {
         val report = uiState.value.report ?: return
-        if (supportAction.value.isSupporting) return
+        if (actions.value.isSupporting) return
 
         viewModelScope.launch {
-            supportAction.value = SupportAction(isSupporting = true)
+            actions.update { it.copy(isSupporting = true, supportErrorRes = null) }
             val result = supportReport(report)
-            supportAction.value = if (result is Resource.Error) {
-                SupportAction(errorMessageRes = result.throwable.toReportMessageRes())
-            } else {
-                SupportAction()
+            actions.update {
+                it.copy(
+                    isSupporting = false,
+                    supportErrorRes = (result as? Resource.Error)?.throwable?.toReportMessageRes()
+                )
             }
         }
     }
@@ -74,7 +75,7 @@ class ReportDetailsViewModel @Inject constructor(
         resource: Resource<Report>,
         user: User?,
         hasSupported: Boolean,
-        action: SupportAction
+        currentActions: ActionsState
     ): ReportDetailsUiState = when (resource) {
         Resource.Loading -> ReportDetailsUiState(isLoading = true)
         is Resource.Error -> ReportDetailsUiState(
@@ -86,13 +87,13 @@ class ReportDetailsViewModel @Inject constructor(
             report = resource.data,
             isOwnReport = user != null && resource.data.authorId == user.id,
             hasSupported = hasSupported,
-            isSupporting = action.isSupporting,
-            supportErrorRes = action.errorMessageRes
+            isSupporting = currentActions.isSupporting,
+            supportErrorRes = currentActions.supportErrorRes
         )
     }
 
-    private data class SupportAction(
+    private data class ActionsState(
         val isSupporting: Boolean = false,
-        val errorMessageRes: Int? = null
+        val supportErrorRes: Int? = null
     )
 }

@@ -39,7 +39,7 @@ fun ReportDto.toDomain(): Report = Report(
     title = title,
     description = description,
     category = ReportCategory.entries.firstOrNull { it.name == category } ?: ReportCategory.OTHER,
-    status = ReportStatus.entries.firstOrNull { it.name == status } ?: ReportStatus.REPORTED,
+    status = parseReportStatus(status),
     location = ReportLocation(latitude = latitude, longitude = longitude, address = address),
     photoBase64 = photoBase64,
     createdAt = createdAt,
@@ -53,10 +53,18 @@ fun ReportDto.toDomain(): Report = Report(
 )
 
 fun StatusHistoryEntryDto.toDomain(): StatusHistoryEntry = StatusHistoryEntry(
-    status = ReportStatus.entries.firstOrNull { it.name == status } ?: ReportStatus.REPORTED,
+    status = parseReportStatus(status),
     timestamp = timestamp,
     note = note
 )
+
+private fun parseReportStatus(statusStr: String?): ReportStatus =
+    when (statusStr) {
+        "RECEIVED", "CONFIRMED", "SCHEDULED", "TAKEN_IN_CHARGE" -> ReportStatus.TAKEN_IN_CHARGE
+        "IN_PROGRESS" -> ReportStatus.IN_PROGRESS
+        "RESOLVED" -> ReportStatus.RESOLVED
+        else -> ReportStatus.REPORTED
+    }
 
 /** Construit le document à enregistrer : statut « Signalé », et l'auteur compte pour 1 citoyen. */
 fun NewReport.toDto(id: String, photoBase64: String, createdAt: Long): ReportDto = ReportDto(

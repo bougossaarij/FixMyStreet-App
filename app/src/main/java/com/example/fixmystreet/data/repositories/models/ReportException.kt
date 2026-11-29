@@ -16,4 +16,7 @@ sealed class ReportException : Exception() {
     data object NetworkError : ReportException()
     data object Unknown : ReportException()
     data object TitleTooLong : ReportException()
+    data object NotAdmin : ReportException()
+    data object StatusUnchanged : ReportException()
+    data object InvalidEstimate : ReportException()
 }

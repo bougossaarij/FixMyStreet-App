@@ -1,5 +1,6 @@
 package com.example.fixmystreet.di
-
+import com.example.fixmystreet.data.repositories.AdminRepository
+import com.example.fixmystreet.data.repositories.AdminRepositoryImpl
 import com.example.fixmystreet.data.repositories.AuthRepositoryImpl
 import com.example.fixmystreet.data.repositories.AuthRepository
 import com.example.fixmystreet.data.repositories.LocationRepository
@@ -33,4 +34,9 @@ abstract class RepositoryModule {
     abstract fun bindLocationRepository(
         locationRepositoryImpl: LocationRepositoryImpl
     ): LocationRepository
+    @Binds
+    @Singleton
+    abstract fun bindAdminRepository(
+        adminRepositoryImpl: AdminRepositoryImpl
+    ): AdminRepository
 }
