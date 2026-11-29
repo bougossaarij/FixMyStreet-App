@@ -3,6 +3,9 @@ package com.example.fixmystreet.data.data_sources.remote.reports
 import com.example.fixmystreet.data.data_sources.remote.dto.ReportDto
 import com.example.fixmystreet.domain.models.ReportStatus
 import com.google.firebase.firestore.AggregateSource
+import com.example.fixmystreet.data.data_sources.remote.FirestoreCollections
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.WriteBatch
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -195,39 +198,134 @@ class ReportRemoteDataSource @Inject constructor(
         return snapshot.documents.mapNotNull { it.toReportDto() }
     }
 
-    suspend fun updateStatus(reportId: String, status: String, note: String?) {
+    /**
+     * Change le statut, ajoute une entrée à l'historique et crée la notification de chaque
+     * destinataire, dans un seul lot : tout réussit ou rien. Réservé aux administrateurs.
+     */
+    suspend fun updateStatus(reportId: String, status: String, note: String?, actorId: String) {
         val reportRef = reportsCollection.document(reportId)
-        val timestamp = System.currentTimeMillis()
+        val report = fetchReportFromServer(reportRef)
+        val recipients = findNotificationRecipients(reportRef, report, actorId)
+        val now = System.currentTimeMillis()
 
-        firestore.runTransaction { transaction ->
-            val snapshot = transaction.get(reportRef)
-            if (!snapshot.exists()) return@runTransaction
+        val historyEntry = mapOf(
+            "status" to status,
+            "timestamp" to now,
+            "note" to note
+        )
 
-            val currentHistory = snapshot.get(FIELD_STATUS_HISTORY) as? List<*> ?: emptyList<Any>()
-            val newEntry = mapOf(
-                "status" to status,
-                "timestamp" to timestamp,
-                "note" to note
+        val batch = firestore.batch()
+        batch.update(
+            reportRef,
+            mapOf(
+                FIELD_STATUS to status,
+                FIELD_STATUS_HISTORY to FieldValue.arrayUnion(historyEntry)
             )
-
-            transaction.update(
-                reportRef,
-                mapOf(
-                    FIELD_STATUS to status,
-                    FIELD_STATUS_HISTORY to (currentHistory + newEntry)
-                )
+        )
+        addNotifications(
+            batch = batch,
+            recipients = recipients,
+            data = notificationData(
+                type = NOTIFICATION_STATUS_CHANGED,
+                reportId = reportId,
+                reportTitle = report.getString("title").orEmpty(),
+                status = status,
+                minDays = null,
+                maxDays = null,
+                createdAt = now
             )
-        }.await()
+        )
+        withTimeout(WRITE_TIMEOUT_MS) { batch.commit().await() }
     }
 
-    suspend fun updateResolutionEstimate(reportId: String, minDays: Int, maxDays: Int) {
-        reportsCollection.document(reportId).update(
+    suspend fun updateResolutionEstimate(
+        reportId: String,
+        minDays: Int,
+        maxDays: Int,
+        actorId: String
+    ) {
+        val reportRef = reportsCollection.document(reportId)
+        val report = fetchReportFromServer(reportRef)
+        val recipients = findNotificationRecipients(reportRef, report, actorId)
+
+        val batch = firestore.batch()
+        batch.update(
+            reportRef,
             mapOf(
                 FIELD_ESTIMATED_MIN_DAYS to minDays,
                 FIELD_ESTIMATED_MAX_DAYS to maxDays
             )
-        ).await()
+        )
+        addNotifications(
+            batch = batch,
+            recipients = recipients,
+            data = notificationData(
+                type = NOTIFICATION_ESTIMATE_CHANGED,
+                reportId = reportId,
+                reportTitle = report.getString("title").orEmpty(),
+                status = null,
+                minDays = minDays,
+                maxDays = maxDays,
+                createdAt = System.currentTimeMillis()
+            )
+        )
+        withTimeout(WRITE_TIMEOUT_MS) { batch.commit().await() }
     }
+
+    /** Lit le signalement sur le serveur (pas le cache) : une action d'administration exige du réseau. */
+    private suspend fun fetchReportFromServer(reportRef: DocumentReference): DocumentSnapshot {
+        val snapshot = withTimeout(QUERY_TIMEOUT_MS) { reportRef.get(Source.SERVER).await() }
+        check(snapshot.exists()) { "Signalement introuvable" }
+        return snapshot
+    }
+
+    /** L'auteur et tous les soutiens du signalement, sauf l'administrateur qui agit. */
+    private suspend fun findNotificationRecipients(
+        reportRef: DocumentReference,
+        report: DocumentSnapshot,
+        actorId: String
+    ): List<String> {
+        val supporters = withTimeout(QUERY_TIMEOUT_MS) {
+            reportRef.collection(COLLECTION_SUPPORTERS).get(Source.SERVER).await()
+        }
+        return (supporters.documents.map { it.id } + listOfNotNull(report.getString("authorId")))
+            .distinct()
+            .filter { userId -> userId != actorId }
+            .take(MAX_NOTIFICATION_RECIPIENTS)
+    }
+
+    private fun addNotifications(
+        batch: WriteBatch,
+        recipients: List<String>,
+        data: Map<String, Any?>
+    ) {
+        recipients.forEach { userId ->
+            val notificationRef = firestore.collection(FirestoreCollections.USERS)
+                .document(userId)
+                .collection(FirestoreCollections.NOTIFICATIONS)
+                .document()
+            batch.set(notificationRef, data)
+        }
+    }
+
+    private fun notificationData(
+        type: String,
+        reportId: String,
+        reportTitle: String,
+        status: String?,
+        minDays: Int?,
+        maxDays: Int?,
+        createdAt: Long
+    ): Map<String, Any?> = mapOf(
+        "type" to type,
+        "reportId" to reportId,
+        "reportTitle" to reportTitle,
+        "status" to status,
+        "minDays" to minDays,
+        "maxDays" to maxDays,
+        "createdAt" to createdAt,
+        "read" to false
+    )
 
     /** Signalements les plus récents (tous, ou d'un seul statut), jusqu'à la limite demandée. */
     fun observeReportsPage(status: String?, limit: Long): Flow<List<ReportDto>> = callbackFlow {
@@ -281,5 +379,9 @@ class ReportRemoteDataSource @Inject constructor(
         const val FIELD_STATUS_HISTORY = "statusHistory"
         const val FIELD_ESTIMATED_MIN_DAYS = "estimatedMinDays"
         const val FIELD_ESTIMATED_MAX_DAYS = "estimatedMaxDays"
+        const val NOTIFICATION_STATUS_CHANGED = "STATUS_CHANGED"
+        const val NOTIFICATION_ESTIMATE_CHANGED = "ESTIMATE_CHANGED"
+        const val MAX_NOTIFICATION_RECIPIENTS = 400
+
     }
 }

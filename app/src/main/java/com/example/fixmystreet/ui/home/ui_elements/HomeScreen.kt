@@ -67,6 +67,7 @@ import com.example.fixmystreet.ui.theme.VioletPrimary
 
 @Composable
 fun HomeScreen(
+    unreadNotificationsCount: Int,
     onMenuClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onCreateReportClick: () -> Unit,
@@ -77,7 +78,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     HomeContent(
-        uiState = uiState,
+        uiState = uiState.copy(unreadNotificationsCount = unreadNotificationsCount),
         onMenuClick = onMenuClick,
         onNotificationsClick = onNotificationsClick,
         onCreateReportClick = onCreateReportClick,

@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fixmystreet.ui.admin.ui_elements.AdminReportsScreen
 import com.example.fixmystreet.ui.admin.ui_elements.AdminReportDetailsScreen
 import com.example.fixmystreet.ui.map.ui_elements.MapScreen
+import com.example.fixmystreet.ui.notifications.RequestNotificationPermissionEffect
+import com.example.fixmystreet.ui.notifications.ui_elements.NotificationsScreen
 
 // Écrans sur lesquels la barre du bas est visible (et le menu latéral utilisable)
 private val bottomBarRoutes = setOf(
@@ -52,6 +54,12 @@ private val bottomBarRoutes = setOf(
 private val adminRoutes = setOf(
     Screen.AdminReports.route,
     Screen.AdminReportDetails.route
+)
+
+private val entryRoutes = setOf(
+    Screen.Splash.route,
+    Screen.Login.route,
+    Screen.Register.route
 )
 
 private val citizenRoutes = setOf(
@@ -69,12 +77,25 @@ private val citizenRoutes = setOf(
 )
 @Composable
 fun FixMyStreetApp(
+    pendingReportId: String?,
+    onPendingReportHandled: () -> Unit,
     drawerViewModel: DrawerViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val unreadNotificationsCount by drawerViewModel.unreadNotificationsCount
+        .collectAsStateWithLifecycle()
+    RequestNotificationPermissionEffect(enabled = currentRoute == Screen.Home.route)
 
+    // Ouvre le signalement d'une notification touchée, dès que l'utilisateur est dans l'app
+    LaunchedEffect(pendingReportId, currentRoute) {
+        val reportId = pendingReportId
+        if (reportId != null && currentRoute != null && currentRoute !in entryRoutes) {
+            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+            onPendingReportHandled()
+        }
+    }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val isAdmin by drawerViewModel.isAdmin.collectAsStateWithLifecycle()
@@ -146,6 +167,7 @@ fun FixMyStreetApp(
                 if (currentRoute in bottomBarRoutes) {
                     FixMyStreetBottomBar(
                         currentRoute = currentRoute,
+                        unreadNotificationsCount = unreadNotificationsCount,
                         onDestinationClick = { screen ->
                             navController.navigateToTopLevel(screen)
                         },
@@ -204,6 +226,7 @@ fun FixMyStreetApp(
                 }
                 composable(Screen.Home.route) {
                     HomeScreen(
+                        unreadNotificationsCount = unreadNotificationsCount,
                         onMenuClick = { scope.launch { drawerState.open() } },
                         onNotificationsClick = {
                             navController.navigateToTopLevel(Screen.Notifications)
@@ -270,7 +293,12 @@ fun FixMyStreetApp(
                     )
                 }
                 composable(Screen.Notifications.route) {
-                    PlaceholderScreen(title = stringResource(R.string.nav_notifications))
+                    NotificationsScreen(
+                        onNotificationClick = { reportId ->
+                            navController.navigate(Screen.ReportDetails.createRoute(reportId))
+                        },
+                        onBackClick = { navController.popBackStack() }
+                    )
                 }
                 composable(Screen.Profile.route) {
                     ProfileScreen(

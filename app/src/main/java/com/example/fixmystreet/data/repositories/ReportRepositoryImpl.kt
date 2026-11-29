@@ -205,10 +205,11 @@ class ReportRepositoryImpl @Inject constructor(
     override suspend fun updateReportStatus(
         reportId: String,
         status: ReportStatus,
-        note: String?
+        note: String?,
+        actorId: String
     ): Resource<Unit> =
         try {
-            remoteDataSource.updateStatus(reportId, status.name, note)
+            remoteDataSource.updateStatus(reportId, status.name, note, actorId)
             Resource.Success(Unit)
         } catch (e: TimeoutCancellationException) {
             Resource.Error(throwable = ReportException.NetworkError)
@@ -220,13 +221,15 @@ class ReportRepositoryImpl @Inject constructor(
 
     override suspend fun updateResolutionEstimate(
         reportId: String,
-        estimate: ResolutionEstimate
+        estimate: ResolutionEstimate,
+        actorId: String
     ): Resource<Unit> =
         try {
             remoteDataSource.updateResolutionEstimate(
                 reportId = reportId,
                 minDays = estimate.minDays,
-                maxDays = estimate.maxDays
+                maxDays = estimate.maxDays,
+                actorId = actorId
             )
             Resource.Success(Unit)
         } catch (e: TimeoutCancellationException) {

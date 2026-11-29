@@ -27,12 +27,14 @@ interface ReportRepository {
     suspend fun updateReportStatus(
         reportId: String,
         status: ReportStatus,
-        note: String?
+        note: String?,
+        actorId: String
     ): Resource<Unit>
 
     suspend fun updateResolutionEstimate(
         reportId: String,
-        estimate: ResolutionEstimate
+        estimate: ResolutionEstimate,
+        actorId: String
     ): Resource<Unit>
     suspend fun getAdminReportStats(): Resource<AdminReportStats>
     fun observeAdminReports(status: ReportStatus?, limit: Int): Flow<Resource<List<Report>>>

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.example.fixmystreet.data.data_sources.local.dao.ReportDao
 import com.example.fixmystreet.data.data_sources.local.database.AppDatabase
+import com.example.fixmystreet.data.data_sources.local.dao.NotificationDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -29,4 +30,7 @@ object DatabaseModule {
     @Provides
     fun providePendingReportDao(database: AppDatabase): PendingReportDao =
         database.pendingReportDao()
+    @Provides
+    fun provideNotificationDao(database: AppDatabase): NotificationDao =
+        database.notificationDao()
 }

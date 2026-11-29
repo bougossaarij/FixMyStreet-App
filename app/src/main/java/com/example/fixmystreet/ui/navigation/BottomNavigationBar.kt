@@ -20,6 +20,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,6 +53,7 @@ private val rightDestinations = listOf(
 @Composable
 fun FixMyStreetBottomBar(
     currentRoute: String?,
+    unreadNotificationsCount: Int,
     onDestinationClick: (Screen) -> Unit,
     onCreateReportClick: () -> Unit
 ) {
@@ -59,6 +62,7 @@ fun FixMyStreetBottomBar(
             BottomBarItem(
                 destination = destination,
                 selected = currentRoute == destination.screen.route,
+                badgeCount = 0,
                 onClick = { onDestinationClick(destination.screen) }
             )
         }
@@ -69,6 +73,11 @@ fun FixMyStreetBottomBar(
             BottomBarItem(
                 destination = destination,
                 selected = currentRoute == destination.screen.route,
+                badgeCount = if (destination.screen == Screen.Notifications) {
+                    unreadNotificationsCount
+                } else {
+                    0
+                },
                 onClick = { onDestinationClick(destination.screen) }
             )
         }
@@ -79,19 +88,24 @@ fun FixMyStreetBottomBar(
 private fun RowScope.BottomBarItem(
     destination: BottomBarDestination,
     selected: Boolean,
+    badgeCount: Int,
     onClick: () -> Unit
 ) {
     NavigationBarItem(
         selected = selected,
         onClick = onClick,
-        icon = { Icon(imageVector = destination.icon, contentDescription = null) },
-        label = {
-            Text(
-                text = stringResource(destination.labelRes),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        icon = {
+            BadgedBox(
+                badge = {
+                    if (badgeCount > 0) {
+                        Badge { Text(text = badgeCount.toString()) }
+                    }
+                }
+            ) {
+                Icon(imageVector = destination.icon, contentDescription = null)
+            }
         },
+        label = { Text(text = stringResource(destination.labelRes)) },
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = MaterialTheme.colorScheme.primary,
             selectedTextColor = MaterialTheme.colorScheme.primary,

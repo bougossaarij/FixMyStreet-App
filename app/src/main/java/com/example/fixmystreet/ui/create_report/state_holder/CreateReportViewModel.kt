@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.fixmystreet.R
 import com.example.fixmystreet.common.Resource
 import com.example.fixmystreet.common.constants.ReportConstants
+import com.example.fixmystreet.data.data_sources.local.PhotoLocationExtractor
+import com.example.fixmystreet.data.repositories.LocationRepository
 import com.example.fixmystreet.domain.models.ReportCategory
+import com.example.fixmystreet.domain.models.ReportLocation
 import com.example.fixmystreet.domain.use_cases.reports.CreateReportUseCase
 import com.example.fixmystreet.domain.use_cases.reports.FindSimilarReportsUseCase
 import com.example.fixmystreet.domain.use_cases.reports.GetCurrentLocationUseCase
@@ -24,7 +27,9 @@ import kotlinx.coroutines.launch
 class CreateReportViewModel @Inject constructor(
     private val createReportUseCase: CreateReportUseCase,
     private val getCurrentLocationUseCase: GetCurrentLocationUseCase,
-    private val findSimilarReports: FindSimilarReportsUseCase
+    private val findSimilarReports: FindSimilarReportsUseCase,
+    private val photoLocationExtractor: PhotoLocationExtractor,
+    private val locationRepository: LocationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateReportUiState())
@@ -54,6 +59,27 @@ class CreateReportViewModel @Inject constructor(
 
     fun onPhotoSelected(photoUri: String) {
         _uiState.update { it.copy(photoUri = photoUri, errorMessageRes = null) }
+
+        viewModelScope.launch {
+            val coords = photoLocationExtractor.extractLocation(photoUri)
+            if (coords != null) {
+                val (lat, lon) = coords
+                val address = locationRepository.getAddress(lat, lon)
+                _uiState.update {
+                    it.copy(
+                        location = ReportLocation(
+                            latitude = lat,
+                            longitude = lon,
+                            address = address
+                        )
+                    )
+                }
+                checkSimilarReports()
+            } else {
+                // Si la photo n'a pas de métadonnées GPS, on réinitialise la localisation pour éviter de garder celle d'une photo précédente
+                _uiState.update { it.copy(location = null, similarReports = emptyList()) }
+            }
+        }
     }
 
     /** À appeler une fois la permission de localisation accordée. */

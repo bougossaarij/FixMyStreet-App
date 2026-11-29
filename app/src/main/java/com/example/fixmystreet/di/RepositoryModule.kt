@@ -7,6 +7,8 @@ import com.example.fixmystreet.data.repositories.LocationRepository
 import com.example.fixmystreet.data.repositories.LocationRepositoryImpl
 import com.example.fixmystreet.data.repositories.ReportRepository
 import com.example.fixmystreet.data.repositories.ReportRepositoryImpl
+import com.example.fixmystreet.data.repositories.NotificationRepository
+import com.example.fixmystreet.data.repositories.NotificationRepositoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -39,4 +41,9 @@ abstract class RepositoryModule {
     abstract fun bindAdminRepository(
         adminRepositoryImpl: AdminRepositoryImpl
     ): AdminRepository
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        notificationRepositoryImpl: NotificationRepositoryImpl
+    ): NotificationRepository
 }

@@ -3,6 +3,7 @@ package com.example.fixmystreet.common.extensions
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import android.text.format.DateUtils
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
@@ -17,3 +18,6 @@ fun Long.toDisplayDateTime(): String =
 /** Nombre de jours entiers écoulés depuis cet instant (en millisecondes). */
 fun Long.ageInDays(now: Long = System.currentTimeMillis()): Int =
     ((now - this) / MILLIS_PER_DAY).toInt().coerceAtLeast(0)
+/** Durée écoulée lisible selon la langue de l'appareil (ex. il y a 2 jours). */
+fun Long.toRelativeTime(now: Long = System.currentTimeMillis()): String =
+    DateUtils.getRelativeTimeSpanString(this, now, DateUtils.MINUTE_IN_MILLIS).toString()
